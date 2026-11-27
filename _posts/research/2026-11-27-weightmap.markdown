@@ -223,13 +223,31 @@ layer is private to the model. A map can therefore carry *what* a model is track
 *how* it works things out. Edits can unblock something a model already does unreliably. They do not add
 a rung to the ladder.
 
-### Caveats
+### Limitations
 {: .no_toc}
 
-All five models are small, 1.5 billion parameters at most. The test sets are small, and we tested one
-behaviour. A Stanford group published a similar map for much larger models while we were writing this
-<span class="cite" data-ref="Cheng, V., Liu, J., Yau, M., &amp; Ré, C. (2026). Plato&#x27;s Key. Blog post, Hazy Research, Stanford, 25 Nov 2026."><a href="#ref-platoskey">[11]</a></span>; where the two overlap, the results agree. The code and all results are on
-[GitHub](https://github.com/NISH1001/weightmap).
+These results come from small models and small tests. All five models have 1.5 billion parameters or
+fewer, and larger models may share more than these do. The test sets are small, between 86 and 200
+examples each, so several of the differences reported here are within noise. We tested one behaviour,
+repetition, as something to move between models, and one kind of weight edit. The check that showed how
+much of the map is "the same word" gives a minimum, so the truly shared part could be smaller still.
+
+A Stanford group published a similar map for much larger models while we were writing this
+<span class="cite" data-ref="Cheng, V., Liu, J., Yau, M., &amp; Ré, C. (2026). Plato&#x27;s Key. Blog post, Hazy Research, Stanford, 25 Nov 2026."><a href="#ref-platoskey">[11]</a></span>; where the two overlap, the results agree.
+
+### What's next
+{: .no_toc}
+
+Four things. First, test the idea with weight-space programming itself: let an AI agent read two models'
+weights and try to carry a fix from one to the other, a much freer search than the simple formula used
+here. Second, repeat everything on larger general-purpose models, to see whether parts and wiring start
+to correspond as models grow. Third, compare a model with a fine-tuned copy of itself. The two share
+their wiring, so an edit may carry over with no map at all, and the interesting question is how long
+that lasts as fine-tuning goes on. Fourth, take a small model that has been properly fine-tuned on one
+subject and ask whether it still fits inside a general large model, or whether it now knows things the
+large one does not.
+
+The code and all results are on [GitHub](https://github.com/NISH1001/weightmap).
 </div>
 
 <div class="wm-long" markdown="1">
@@ -1398,9 +1416,8 @@ make this model solve GSM8K.
 ## 7. Discussion
 
 <div class="wm-tech" markdown="1">
-The results sort cleanly by where each object lives inside a model. We first set that out, then relate
-it to the claim that weight edits unlock abilities without adding them, and close with an experiment
-the results point to.
+The results sort cleanly by where each object lives inside a model. We first set that out, and then relate
+it to the claim that weight edits unlock abilities without adding them.
 </div>
 
 ### 7.1 What transfers across models
@@ -1458,18 +1475,6 @@ Narrow new rules
 can be written into weights <span class="cite" data-ref="Lin, J. (2026). Hiding a Rule Inside Another Model&#x27;s Weights. Blog post, 5 Nov 2026."><a href="#ref-trigger">[7]</a></span>. A broad ability has not been, by a map or by hand.
 </div>
 
-### 7.3 Future work
-
-<div class="wm-tech" markdown="1">
-The evidence suggests splitting an edit by what ports. The large model can supply the *specification*:
-which tokens are going wrong and which direction to push. The small model's own linear program can then
-choose its own neurons. This uses the part that transfers and avoids the part that does not. The test would
-be whether labels and directions from a stronger model let the small model's program fix failures that
-its own labels cannot. We have not run it. If it only matches the small model's own edit, as the hybrid
-in §6.4 suggests it might, the conclusion would be that a small model already contains the information
-needed to repair itself, and that a larger model adds convenience and no capability.
-</div>
-
 ## 8. Limitations
 
 <div class="wm-tech" markdown="1">
@@ -1480,7 +1485,7 @@ are for small models and should not be read as limits on large ones.
 
 The samples are small. The loop tests use 200 problems, the fact swaps 86 to 126 facts per pair, the
 block transplant 35 held-out texts, and the atlas five models. The atlas correlation and the chain $R^2$
-come from single runs; scripts for a ten-model atlas and a five-seed chain exist and have not been run.
+come from single runs; scripts for a ten-model atlas and a five-seed chain exist and have not been run (§9).
 Several comparisons that the text describes as differences, including the hybrid edit against no edit
 and the map against the subject-token control in individual pairs, are not significant by themselves.
 
@@ -1498,7 +1503,53 @@ Finally, the embedding-only baseline is a lower bound on token identity, and ear
 coherence. Neither was validated against human judgement.
 </div>
 
-## 9. Conclusion
+## 9. Future work
+
+<div class="wm-tech" markdown="1">
+Four directions follow from the results, and each would test a hypothesis that this report could only
+partly reach.
+
+The first is to test the hypotheses with weight-space programming itself. Every map here is a closed-form linear
+fit, and the one weight edit we ported was a linear program. Weight-space programming as introduced by
+Takehi et al. <span class="cite" data-ref="Takehi, R., Teoh, J., Zhang, A., &amp; Khattab, O. (2026). Sparks of Weight-Space Programming: LLMs can natively read &amp; write neural network weights. Blog post, MIT CSAIL, 2 Nov 2026."><a href="#ref-sparks">[2]</a></span> is broader: an agent reads the weights, forms a hypothesis about what a
+component does, and writes an edit. The same agent could be given two models and asked to port an edit
+between them, or to find the component in a small model that corresponds to one it has located in a
+large model. That would test H2 and H4 with a much less constrained search than a linear map. A first
+step is the split suggested by §6.4: the large model supplies the specification, meaning which tokens are
+going wrong and which direction to push, and the small model's own program chooses its own neurons. The
+test is whether a specification from a stronger model lets the small model's program fix failures that
+its own labels cannot. If it only matches the small model's own edit, the conclusion would be that a
+small model already contains the information needed to repair itself.
+
+The second is to move to larger general models. Every model here has at most 1.5 billion parameters. Representation
+similarity is reported to increase with capability <span class="cite" data-ref="Huh, M., Cheung, B., Wang, T., &amp; Isola, P. (2024). The Platonic Representation Hypothesis. ICML 2024. arXiv:2405.07987."><a href="#ref-prh">[5]</a></span>, and the concurrent work finds usable maps
+between models of up to 27 billion parameters <span class="cite" data-ref="Cheng, V., Liu, J., Yau, M., &amp; Ré, C. (2026). Plato&#x27;s Key. Blog post, Hazy Research, Stanford, 25 Nov 2026."><a href="#ref-platoskey">[11]</a></span>. The open question is whether the negative
+results change with scale: whether a block of a 30-billion-parameter model can stand in for a block of a
+7-billion-parameter one, and whether neuron-level triggers begin to correspond. The token-identity
+control should be repeated at that scale, since it is cheap and decides how the positive results are
+read.
+
+The third is to compare a model with its fine-tuned version. The hardest case for a map is two models trained independently.
+The easiest is a base model and a fine-tune of it, which share an architecture, an initialisation and
+most of their weights. There a neuron has the same address in both models, so an edit written for one
+may carry to the other with no map at all. Measuring how quickly that breaks down as fine-tuning
+proceeds would separate two explanations for our negative results: that neurons fail to correspond
+because the architectures differ, or because training moved them. It is also the practical case, since
+an edit found once in a base model would ideally apply to every model fine-tuned from it.
+
+The fourth is to set a fine-tuned small model against a general large one. Our containment result is for general-purpose
+models on general text. A small model fine-tuned thoroughly on one domain may know things in that domain
+that a general large model does not, in which case its solved problems would no longer be a subset of
+the large model's (§5.2), and the map between them might degrade in that domain while holding elsewhere.
+Fitting and scoring the map per domain, before and after fine-tuning, would show whether containment is
+a property of model size or of training data, and whether a map can be used to tell what a fine-tune
+added.
+
+Two smaller items remain from this report: the ten-model atlas and the five-seed chain, for which the
+scripts exist, and a second and third behaviour to port besides looping.
+</div>
+
+## 10. Conclusion
 
 <div class="wm-tech" markdown="1">
 We asked whether a training-free map between a small and a large language model exists, and what it can
@@ -1519,7 +1570,7 @@ form that transfers, as a direction in the residual stream. Its implementation, 
 has to be solved again in each model, from that model's own activations.
 </div>
 
-## 10. Reproduce
+## 11. Reproduce
 
 Code and stored results: [github.com/NISH1001/weightmap](https://github.com/NISH1001/weightmap). The
 library provides `WeightMap(large, small).fit(texts)`, `transport`, `steer` and `fold`.
