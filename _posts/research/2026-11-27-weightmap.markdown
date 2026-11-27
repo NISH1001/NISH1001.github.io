@@ -5,6 +5,7 @@ date:   2026-11-27 09:00:00 -0600
 categories: research
 tags: research llm interpretability weight-space-programming representation-similarity activation-steering model-stitching
 subtitle: "A training-free linear map predicts 65% of a small language model's state from a large one's, and much of that is the shared token. Whole states transfer. Compact edits do not."
+image: img/posts/weightmap-card.png
 comments: false
 published: true
 ---
