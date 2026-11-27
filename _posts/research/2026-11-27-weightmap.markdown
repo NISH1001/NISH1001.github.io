@@ -68,6 +68,8 @@ html:not(.wm-short) .wm-cap-plain{display:none}
 html.wm-short .wm-detail{display:none}
 .wm-run{font:inherit;font-size:.82rem;padding:.3rem .7rem;border-radius:.3rem;border:1px solid #0072B2;background:#0072B2;color:#fff;cursor:pointer}
 .wm-run[disabled]{opacity:.6;cursor:progress}
+#wm-anim-play{margin-left:auto;min-width:4.2rem}
+#wm-anim text{font-family:var(--font,inherit)}
 .wm-prog{height:.5rem;border-radius:.25rem;background:var(--border,#ddd);overflow:hidden;margin:.2rem 0 .6rem}
 .wm-prog>div{height:100%;width:0;background:#0072B2;border-radius:.25rem;transition:width .15s}
 .wm-prog.wm-ind>div{width:35%;animation:wm-slide 1.1s ease-in-out infinite}
@@ -132,16 +134,14 @@ each result. References were checked against their primary sources.
 </div>
 
 <div class="wm-article" markdown="1">
-Language models come in sizes. A large one can solve problems a small one cannot, and the small one is
-the one you can afford to run. So an obvious thing to want is a way to move what the large model has into
-the small one, without training anything.
+In November 2026, "Sparks of Weight-Space Programming" <span class="cite" data-ref="Takehi, R., Teoh, J., Zhang, A., &amp; Khattab, O. (2026). Sparks of Weight-Space Programming: LLMs can natively read &amp; write neural network weights. Blog post, MIT CSAIL, 2 Nov 2026."><a href="#ref-sparks">[2]</a></span> showed an AI agent fixing a fault in a
+small language model by editing its weights directly, with no training. A follow-up <span class="cite" data-ref="Barry, N. (2026). Can a Linear Program Do Weight-Space Programming? Blog post, 9 Nov 2026."><a href="#ref-barry">[3]</a></span> reduced the
+fix to a few lines of maths. Both worked on one model at a time.
 
-In November 2026 a result made that feel within reach. Researchers showed an AI agent editing a small
-model's weights by hand to fix a fault, with no training <span class="cite" data-ref="Takehi, R., Teoh, J., Zhang, A., &amp; Khattab, O. (2026). Sparks of Weight-Space Programming: LLMs can natively read &amp; write neural network weights. Blog post, MIT CSAIL, 2 Nov 2026."><a href="#ref-sparks">[2]</a></span>, and a follow-up reduced the fix to a
-few lines of maths <span class="cite" data-ref="Barry, N. (2026). Can a Linear Program Do Weight-Space Programming? Blog post, 9 Nov 2026."><a href="#ref-barry">[3]</a></span>. If a fix can be written by hand for one model, can it be translated into
-another? The question follows from our earlier project, ConceptGate <span class="cite" data-ref="Pantha, N. (2026). ConceptGate: Few-Shot Concept Reading and Steering in Frozen Language Models. Preprint, Zenodo. doi:10.5281/zenodo.24287378."><a href="#ref-conceptgate">[1]</a></span>, which steers a single model
-by nudging its internal state. We spent three weeks testing that on five small open models, on a laptop. This is the short
-version. Switch on **Long form**, bottom right, for the full technical report.
+This report asks whether such a fix can be carried from one model into another. Before that, it asks
+whether a small model's internal space sits inside a large model's, so that there is something to carry
+the fix through. The tests use five small open models and no training. This is the short version. Switch
+on **Long form**, bottom right, for the full technical report.
 
 ### The idea
 {: .no_toc}
@@ -155,7 +155,7 @@ that is rewritten layer by layer. We fit a formula, a *map*, that converts one m
 other's. It is solved in one step, the way a line is fitted through points. If the map is good, the
 second question follows: can it carry what the large model has into the small one?
 
-<div class="wm-slot" data-fig="wm-fig-problem" data-cap="Left: the small model's space. Right: the large model's, which is bigger. Solid arrow: does the small space map onto a part of the large one? Dashed arrow: can what only the large model has (red) be carried back? Dots are maths problems, triangles are facts."></div>
+<div class="wm-slot" data-fig="wm-fig-problem" data-cap="The idea in four steps. Each model has its own space. A map places the small space inside the large one, maps chain from tiny to small to large, and only some things cross. This is a sketch of the idea, not a plot of data."></div>
 
 We turned this into five guesses, from modest to bold, and tested each one.
 
@@ -232,7 +232,7 @@ examples each, so several of the differences reported here are within noise. We 
 repetition, as something to move between models, and one kind of weight edit. The check that showed how
 much of the map is "the same word" gives a minimum, so the truly shared part could be smaller still.
 
-A Stanford group published a similar map for much larger models while we were writing this
+Concurrent work from a Stanford group reports a similar map for much larger models
 <span class="cite" data-ref="Cheng, V., Liu, J., Yau, M., &amp; Ré, C. (2026). Plato&#x27;s Key. Blog post, Hazy Research, Stanford, 25 Nov 2026."><a href="#ref-platoskey">[11]</a></span>; where the two overlap, the results agree.
 
 ### What's next
@@ -294,39 +294,14 @@ Given $F$, an object defined inside $L$ can be moved into $S$: a state, a direct
 states, the state that encodes a fact, a block, or an edit to the weights. For each kind of object we ask
 whether the moved object has the effect in $S$ that the original has in $L$. The strongest form of the
 question is whether anything moved in this way gives $S$ an ability it does not already have. Figure 1
-shows the setting.
+walks through the idea.
 </div>
 
 <figure class="wm wm-sketch" id="wm-fig-problem">
-<svg viewBox="0 0 680 362" role="img" aria-label="Sketch: the small model's space on the left and the large model's larger space on the right. A solid arrow asks whether the small space maps onto part of the large one. A dashed arrow asks whether tasks only the large model handles can be carried back.">
-<defs>
-<filter id="wm-rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/></filter>
-<marker id="wm-sk-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1,1 L9,5 L1,9" fill="none" stroke="var(--title,#222)" stroke-width="1.6"/></marker>
-</defs>
-<g filter="url(#wm-rough)" fill="none" stroke="var(--title,#222)" stroke-width="1.8" stroke-linecap="round">
-<ellipse cx="140" cy="185" rx="100" ry="85" fill="var(--wm-orange)" fill-opacity=".16" stroke="var(--wm-orange)" stroke-width="2.2"/>
-<ellipse cx="490" cy="180" rx="165" ry="130" fill="var(--wm-blue)" fill-opacity=".13" stroke="var(--wm-blue)" stroke-width="2.2"/>
-<ellipse cx="425" cy="195" rx="78" ry="66" fill="var(--wm-orange)" fill-opacity=".16" stroke="var(--wm-orange)" stroke-width="2" stroke-dasharray="7 6"/>
-<circle cx="110" cy="160" r="5.5" fill="var(--title,#222)" stroke="none"/><circle cx="150" cy="205" r="5.5" fill="var(--title,#222)" stroke="none"/><path d="M172,145 L179,157 L165,157 Z" fill="var(--title,#222)" stroke="none"/><path d="M104,209 L111,221 L97,221 Z" fill="var(--title,#222)" stroke="none"/><circle cx="400" cy="175" r="5.5" fill="var(--title,#222)" stroke="none"/><circle cx="436" cy="222" r="5.5" fill="var(--title,#222)" stroke="none"/><path d="M457,159 L464,171 L450,171 Z" fill="var(--title,#222)" stroke="none"/><path d="M394,221 L401,233 L387,233 Z" fill="var(--title,#222)" stroke="none"/><circle cx="545" cy="120" r="5.5" fill="var(--wm-red)" stroke="none"/><circle cx="592" cy="190" r="5.5" fill="var(--wm-red)" stroke="none"/><circle cx="556" cy="250" r="5.5" fill="var(--wm-red)" stroke="none"/><path d="M602,133 L609,145 L595,145 Z" fill="var(--wm-red)" stroke="none"/><path d="M520,259 L527,271 L513,271 Z" fill="var(--wm-red)" stroke="none"/>
-<path d="M222,128 C270,96 322,104 362,150" stroke-width="2.4" marker-end="url(#wm-sk-ah)"/>
-<path d="M548,262 C460,338 290,340 192,270" stroke-width="2.2" stroke-dasharray="7 6" marker-end="url(#wm-sk-ah)"/>
-</g>
-<g fill="var(--title,#222)" font-size="14">
-<text x="140" y="86" text-anchor="middle" font-size="16" fill="var(--wm-orange)" font-weight="700">small model's space</text>
-<text x="490" y="36" text-anchor="middle" font-size="16" fill="var(--wm-blue)" font-weight="700">large model's space</text>
-<text x="278" y="62" text-anchor="middle">is the small space</text>
-<text x="278" y="80" text-anchor="middle">part of the large one?</text>
-<text x="425" y="286" text-anchor="middle" font-size="12.5" fill="var(--wm-orange)">where the small model lands</text>
-<text x="600" y="100" text-anchor="middle" font-size="12.5" fill="var(--wm-red)">only the large</text>
-<text x="600" y="115" text-anchor="middle" font-size="12.5" fill="var(--wm-red)">model has these</text>
-<text x="372" y="352" text-anchor="middle">can the rest be carried back?</text>
-</g>
-<g font-size="12.5" fill="var(--text,#666)">
-<circle cx="22" cy="340" r="5.5" fill="var(--title,#222)" stroke="none"/><text x="34" y="344">a maths problem solved</text>
-<path d="M22,350 L29,362 L15,362 Z" fill="var(--title,#222)" stroke="none"/><text x="34" y="361" dy="-1">a fact known</text>
-</g>
-</svg>
-<figcaption><b>Figure 1.</b> Each model has a space of internal states, and the large model's is bigger. The first question (solid arrow) is whether the small model's space maps onto a part of the large model's. The second (dashed arrow) is whether what lies outside that part, such as the problems and facts only the large model handles, can be carried back into the small model. The marks stand for tasks in two domains, and the answer turns out to differ between them (§5.2).</figcaption>
+<div class="wm-ctrl"><span class="wm-seg" id="wm-anim-steps"></span><button type="button" id="wm-anim-play" class="wm-run">Pause</button></div>
+<div id="wm-anim"></div>
+<div class="wm-read" id="wm-anim-read" style="min-height:2.6em"></div>
+<figcaption><b>Figure 1.</b> The idea in four steps. Each model has its own space of internal states. A map places the small model's space inside a region of the large model's, and maps chain from a tiny model through a small one to a large one. Directions cross the map, the wiring inside a model does not, and what only the large model has stays where it is. The figure is a schematic of the claims tested in this report and is not drawn from data; the evidence is in §4 to §6.</figcaption>
 </figure>
 
 ### 1.3 Hypotheses
@@ -365,6 +340,10 @@ and whether a sparse weight edit found in $L$ can be carried into $S$.
 
 <figure class="wm wm-sketch" id="wm-fig-hyp">
 <svg viewBox="0 0 680 190" role="img" aria-label="Five sketches, one per hypothesis: related regions, a map, containment, ability transfer, and chained maps">
+<defs>
+<filter id="wm-rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/></filter>
+<marker id="wm-sk-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1,1 L9,5 L1,9" fill="none" stroke="var(--title,#222)" stroke-width="1.6"/></marker>
+</defs>
 <g filter="url(#wm-rough)" fill="none" stroke="var(--title,#222)" stroke-width="1.8" stroke-linecap="round"><path d="M136,20 L136,180" stroke="var(--border,#ddd)"/><path d="M272,20 L272,180" stroke="var(--border,#ddd)"/><path d="M408,20 L408,180" stroke="var(--border,#ddd)"/><path d="M544,20 L544,180" stroke="var(--border,#ddd)"/><circle cx="50" cy="96" r="28" fill="var(--wm-orange)" fill-opacity=".2" stroke="var(--wm-orange)"/><circle cx="84" cy="96" r="36" fill="var(--wm-blue)" fill-opacity=".2" stroke="var(--wm-blue)"/><circle cx="168" cy="100" r="17" fill="var(--wm-orange)" fill-opacity=".2" stroke="var(--wm-orange)"/><circle cx="238" cy="100" r="24" fill="var(--wm-blue)" fill-opacity=".2" stroke="var(--wm-blue)"/><path d="M214,94 C202,84 194,84 186,92" marker-end="url(#wm-sk-ah)"/><circle cx="340" cy="96" r="42" fill="var(--wm-blue)" fill-opacity=".2" stroke="var(--wm-blue)"/><circle cx="330" cy="104" r="18" fill="var(--wm-orange)" fill-opacity=".2" stroke="var(--wm-orange)"/><circle cx="440" cy="104" r="17" fill="var(--wm-orange)" fill-opacity=".2" stroke="var(--wm-orange)"/><circle cx="510" cy="104" r="24" fill="var(--wm-blue)" fill-opacity=".2" stroke="var(--wm-blue)"/><path d="M488,92 C476,70 462,70 452,86" marker-end="url(#wm-sk-ah)"/><path d="M510,94 l3,7 l8,1 l-6,5 l2,8 l-7,-4 l-7,4 l2,-8 l-6,-5 l8,-1 z" fill="var(--wm-red)" stroke="var(--wm-red)"/><circle cx="656" cy="108" r="17" fill="var(--wm-blue)" fill-opacity=".2" stroke="var(--wm-blue)"/><circle cx="612" cy="108" r="12" fill="var(--wm-orange)" fill-opacity=".2" stroke="var(--wm-orange)"/><circle cx="572" cy="108" r="8" fill="var(--wm-grey)" fill-opacity=".3" stroke="var(--wm-grey)"/><path d="M638,108 L627,108" marker-end="url(#wm-sk-ah)"/><path d="M599,108 L582,108" marker-end="url(#wm-sk-ah)"/><path d="M652,88 C628,58 590,58 572,96" stroke-dasharray="5 5" marker-end="url(#wm-sk-ah)"/></g>
 <g fill="var(--title,#222)"><text x="68" y="26" text-anchor="middle" font-size="15" font-weight="700">H1 · related</text><text x="68" y="176" text-anchor="middle" font-size="12.5" fill="var(--text,#666)">S and L overlap</text><text x="204" y="26" text-anchor="middle" font-size="15" font-weight="700">H2 · a map</text><text x="204" y="176" text-anchor="middle" font-size="12.5" fill="var(--text,#666)">F : L → S</text><text x="340" y="26" text-anchor="middle" font-size="15" font-weight="700">H3 · contained</text><text x="340" y="176" text-anchor="middle" font-size="12.5" fill="var(--text,#666)">S inside L</text><text x="476" y="26" text-anchor="middle" font-size="15" font-weight="700">H4 · ability moves</text><text x="476" y="176" text-anchor="middle" font-size="12.5" fill="var(--text,#666)">L's skill → S ?</text><text x="612" y="26" text-anchor="middle" font-size="15" font-weight="700">H5 · chains</text><text x="612" y="176" text-anchor="middle" font-size="12.5" fill="var(--text,#666)">chain = direct ?</text><text x="200" y="78" text-anchor="middle" font-size="15" font-weight="700">F</text><text x="470" y="64" text-anchor="middle" font-size="15" font-weight="700">?</text><text x="612" y="56" text-anchor="middle" font-size="12">direct</text></g>
 </svg>
@@ -1669,6 +1648,108 @@ function hbar(id,rows,o){
     E("text",{x:tx,y:y+rh/2+4,"font-size":12,"font-weight":600,"class":"wm-ink"},s,r.text+(off?" (off scale)":""));
     if(r.tip)tip(bar,r.tip);});
 }
+
+/* ---------- Figure 1: the idea in four animated steps (schematic, not data) ---------- */
+(function(){
+  var host=G("wm-anim");if(!host)return;
+  var W=680,H=310,STEPS=["Three spaces","Map","Chain","What crosses"];
+  var TEXT=["Three models, three spaces. Each model arranges what it knows in its own way, so the three spaces look unrelated.",
+    "Fit a map, and the small model's space lands inside one region of the large model's. The small space is a part of the large one.",
+    "Maps chain. Tiny into small, then small into large, ends in the same place as tiny mapped straight into large.",
+    "What crosses the map: a direction arrives intact. Wiring arrives scrambled. What only the large model has stays behind."];
+  /* deterministic points */
+  var seed=7;function rnd(){seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296;}
+  function inEl(p,c,rx,ry){var a=(p[0]-c[0])/rx,b=(p[1]-c[1])/ry;return a*a+b*b<=1;}
+  function gen(n,c,rx,ry,exC,exRx,exRy){var out=[],guard=0;while(out.length<n&&guard++<5000){var p=[c[0]+(rnd()*2-1)*rx,c[1]+(rnd()*2-1)*ry];
+      if(!inEl(p,c,rx*0.92,ry*0.92))continue;if(exC&&inEl(p,exC,exRx*1.25,exRy*1.25))continue;
+      var ok=true;for(var i=0;i<out.length;i++){if(Math.hypot(out[i][0]-p[0],out[i][1]-p[1])<9){ok=false;break;}}if(ok)out.push(p);}return out;}
+  var cS=[-40,20],cT=[-54,26],RL=[104,88],RS=[46,38],RT=[19,15];
+  var pT=gen(4,cT,RT[0],RT[1]),pS=gen(9,cS,RS[0],RS[1],cT,RT[0],RT[1]),pL=gen(22,[0,0],RL[0],RL[1],cS,RS[0],RS[1]);
+  var Lc=[520,150],homeS={c:[270,166],k:1.3,a:1.15},homeT={c:[92,168],k:2.1,a:-0.9};
+  var inS={c:[Lc[0]+cS[0],Lc[1]+cS[1]],k:1,a:0};
+  function tf(st,p,o){var x=p[0]-o[0],y=p[1]-o[1],ca=Math.cos(st.a),sa=Math.sin(st.a);return[st.c[0]+st.k*(ca*x-sa*y),st.c[1]+st.k*(sa*x+ca*y)];}
+  var midT={c:tf(homeS,cT,cS),k:homeS.k,a:homeS.a},inT={c:[Lc[0]+cT[0],Lc[1]+cT[1]],k:1,a:0};
+  function mix(A,B,t){return{c:[A.c[0]+(B.c[0]-A.c[0])*t,A.c[1]+(B.c[1]-A.c[1])*t],k:A.k+(B.k-A.k)*t,a:A.a+(B.a-A.a)*t};}
+  function ease(t){t=Math.max(0,Math.min(1,t));return t<0.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;}
+  /* static scaffold */
+  var s=S("wm-anim",W,H,"Animated schematic in four steps: three model spaces, mapping the small space into the large one, chaining maps, and what crosses the map");
+  E("defs",{},s).innerHTML='<marker id="wm-an-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1 L9,5 L1,9" fill="none" stroke="var(--title,#222)" stroke-width="1.8"/></marker>';
+  var gOut=E("g",{fill:"none","stroke-width":2.2},s);
+  E("ellipse",{cx:Lc[0],cy:Lc[1],rx:RL[0],ry:RL[1],fill:C.blue,"fill-opacity":0.12,stroke:C.blue},gOut);
+  var ghostS=E("ellipse",{rx:RS[0],ry:RS[1],fill:"none",stroke:C.orange,"stroke-dasharray":"6 5","stroke-width":1.6},gOut);
+  var outS=E("ellipse",{rx:RS[0],ry:RS[1],fill:C.orange,"fill-opacity":0.16,stroke:C.orange},gOut);
+  var ghostT=E("ellipse",{rx:RT[0],ry:RT[1],fill:"none",stroke:C.grey,"stroke-dasharray":"5 4","stroke-width":1.6},gOut);
+  var directLine=E("line",{stroke:C.grey,"stroke-dasharray":"3 5","stroke-width":1.4},gOut);
+  var outT=E("ellipse",{rx:RT[0],ry:RT[1],fill:C.grey,"fill-opacity":0.25,stroke:C.grey},gOut);
+  var dL=pL.map(function(p){return E("circle",{cx:Lc[0]+p[0],cy:Lc[1]+p[1],r:4.2,fill:C.blue},s);});
+  var dLin=pS.concat(pT).map(function(p){return E("circle",{cx:Lc[0]+p[0],cy:Lc[1]+p[1],r:4.2,fill:C.blue,"fill-opacity":0.45},s);});
+  var dS=pS.concat(pT).map(function(){return E("circle",{r:4.4,fill:C.orange,stroke:"var(--bg2,#fff)","stroke-width":1},s);});
+  var dT=pT.map(function(){return E("circle",{r:4.4,fill:"var(--title,#222)",stroke:"var(--bg2,#fff)","stroke-width":1},s);});
+  function lab(t,col){return E("text",{"text-anchor":"middle","font-size":15,"font-weight":700,fill:col},s,t);}
+  var lT=lab("tiny",C.grey),lS=lab("small",C.orange),lL=lab("large",C.blue);lL.setAttribute("x",Lc[0]);lL.setAttribute("y",Lc[1]-RL[1]-14);
+  var note=E("text",{"text-anchor":"middle","font-size":13,"class":"wm-ink"},s,"");
+  var note2=E("text",{"text-anchor":"middle","font-size":12.5,fill:C.red},s,"");
+  var note3=E("text",{"text-anchor":"middle","font-size":12,"class":"wm-mut"},s,"");
+  /* step-4 travellers */
+  var gArrow=E("g",{},s),arrow=E("line",{stroke:"var(--title,#222)","stroke-width":2.6,"marker-end":"url(#wm-an-ah)"},gArrow),
+      arrowT=E("text",{"font-size":12.5,"class":"wm-ink"},gArrow,"a direction"),arrowMark=E("text",{"font-size":18,"font-weight":700,fill:C.green},gArrow,"");
+  var gWire=E("g",{},s),NODES=[[0,-14],[-14,2],[14,2],[-7,16],[7,16]],SCR=[[12,10],[-4,-16],[-15,13],[16,-9],[1,3]],EDG=[[0,1],[0,2],[1,3],[2,4]];
+  var wEdges=EDG.map(function(){return E("line",{stroke:"var(--title,#222)","stroke-width":1.6},gWire);}),wNodes=NODES.map(function(){return E("circle",{r:4,fill:"var(--bg2,#fff)",stroke:"var(--title,#222)","stroke-width":1.6},gWire);}),
+      wireT=E("text",{"font-size":12.5,"class":"wm-ink"},gWire,"wiring"),wireMark=E("text",{"font-size":18,"font-weight":700,fill:C.red},gWire,"");
+  function setEl(el,st){el.setAttribute("transform","translate("+st.c[0]+" "+st.c[1]+") rotate("+(st.a*180/Math.PI)+") scale("+st.k+")");el.setAttribute("stroke-width",2.2/st.k);}
+  function bez(A,B,C2,u){var v=1-u;return[v*v*A[0]+2*v*u*C2[0]+u*u*B[0],v*v*A[1]+2*v*u*C2[1]+u*u*B[1]];}
+  function show(el,on){el.style.display=on?"":"none";}
+  function render(step,t){
+    var e=ease(t),sS,sT;
+    if(step===0){sS=homeS;sT=homeT;}
+    else if(step===1){sS=mix(homeS,inS,e);sT=homeT;}
+    else if(step===2){sS=inS;sT=t<0.5?mix(homeT,midT,ease(t*2)):mix(midT,inT,ease(t*2-1));}
+    else{sS=homeS;sT=homeT;}
+    setEl(outS,sS);setEl(outT,sT);
+    pS.concat(pT).forEach(function(p,i){var q=tf(sS,p,cS);dS[i].setAttribute("cx",q[0]);dS[i].setAttribute("cy",q[1]);});
+    pT.forEach(function(p,i){var q=tf(sT,p,cT);dT[i].setAttribute("cx",q[0]);dT[i].setAttribute("cy",q[1]);});
+    lS.setAttribute("x",sS.c[0]);lS.setAttribute("y",sS.c[1]-RS[1]*sS.k-10);
+    lT.setAttribute("x",sT.c[0]);lT.setAttribute("y",sT.c[1]-RT[1]*sT.k-10);
+    var tinyFaded=step===1||step===3;[outT,lT].concat(dT).forEach(function(el){el.setAttribute("opacity",tinyFaded?0.3:1);});
+    /* chain step: ghost of small at home, ghost of tiny going direct */
+    show(ghostS,step===2);if(step===2){setEl(ghostS,homeS);ghostS.setAttribute("stroke-width",1.6/homeS.k);}
+    show(ghostT,step===2);show(directLine,step===2);
+    if(step===2){var g=mix(homeT,inT,e);setEl(ghostT,g);ghostT.setAttribute("stroke-width",1.6/g.k);
+      directLine.setAttribute("x1",homeT.c[0]);directLine.setAttribute("y1",homeT.c[1]+RT[1]*homeT.k+8);directLine.setAttribute("x2",inT.c[0]);directLine.setAttribute("y2",inT.c[1]+RT[1]+6);}
+    /* notes */
+    note.textContent="";note2.textContent="";note3.textContent="";
+    if(step===1&&t>0.85){note.textContent="the small space is part of the large one";note.setAttribute("x",Lc[0]);note.setAttribute("y",Lc[1]+RL[1]+26);}
+    if(step===2){note.textContent=t>0.9?"both routes end in the same place":(t<0.5?"tiny → small":"small → large");note.setAttribute("x",t>0.9?Lc[0]:(t<0.5?180:395));note.setAttribute("y",t>0.9?Lc[1]+RL[1]+26:Lc[1]+RL[1]+26);
+      note3.textContent="direct route: tiny \u2192 large";note3.setAttribute("x",(homeT.c[0]+inT.c[0])/2-40);note3.setAttribute("y",homeT.c[1]+RT[1]*homeT.k+32);}
+    /* what crosses */
+    var on=step===3;show(gArrow,on);show(gWire,on);
+    dL.forEach(function(d){d.setAttribute("fill",on?C.red:C.blue);});
+    if(on){var u=ease((t-0.15)/0.65),A=[Lc[0]-10,Lc[1]-40],B=[homeS.c[0]+92,homeS.c[1]-58],p=bez(A,B,[(A[0]+B[0])/2,24],u);
+      var ang=-0.5+homeS.a*u,len=34;arrow.setAttribute("x1",p[0]-Math.cos(ang)*len/2);arrow.setAttribute("y1",p[1]-Math.sin(ang)*len/2);arrow.setAttribute("x2",p[0]+Math.cos(ang)*len/2);arrow.setAttribute("y2",p[1]+Math.sin(ang)*len/2);
+      arrowT.setAttribute("x",p[0]-30);arrowT.setAttribute("y",p[1]-22);arrowMark.textContent=u>=1?"✓":"";arrowMark.setAttribute("x",p[0]+46);arrowMark.setAttribute("y",p[1]-18);
+      var A2=[Lc[0]-20,Lc[1]+44],B2=[homeS.c[0]+96,homeS.c[1]+56],q=bez(A2,B2,[(A2[0]+B2[0])/2,292],u);
+      var pos=NODES.map(function(n,i){return[q[0]+n[0]+(SCR[i][0]-n[0])*u,q[1]+n[1]+(SCR[i][1]-n[1])*u];});
+      wNodes.forEach(function(n,i){n.setAttribute("cx",pos[i][0]);n.setAttribute("cy",pos[i][1]);});
+      wEdges.forEach(function(l,i){var a=pos[EDG[i][0]],b=pos[EDG[i][1]];l.setAttribute("x1",a[0]);l.setAttribute("y1",a[1]);l.setAttribute("x2",b[0]);l.setAttribute("y2",b[1]);});
+      wireT.setAttribute("x",q[0]-22);wireT.setAttribute("y",q[1]+38);wireMark.textContent=u>=1?"✗":"";wireMark.setAttribute("x",q[0]-52);wireMark.setAttribute("y",q[1]+8);
+      if(t>0.5){note2.textContent="only the large model has these: they stay";note2.setAttribute("x",Lc[0]);note2.setAttribute("y",Lc[1]+RL[1]+26);}}
+  }
+  /* controls and clock */
+  var segHost=G("wm-anim-steps"),playBtn=G("wm-anim-play"),read=G("wm-anim-read"),step=0,t0=null,playing=true,visible=false,raf=null;
+  var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;if(reduce)playing=false;
+  var ANIM=2600,HOLD=2800;
+  STEPS.forEach(function(name,i){var b=document.createElement("button");b.type="button";b.textContent=(i+1)+"  "+name;b.addEventListener("click",function(){go(i,true);});segHost.appendChild(b);});
+  function mark(){Array.prototype.forEach.call(segHost.children,function(c,j){c.setAttribute("aria-pressed",j===step?"true":"false");});read.textContent=TEXT[step];
+    playBtn.textContent=playing?"Pause":"Play";playBtn.setAttribute("aria-pressed",playing?"true":"false");}
+  function go(i,manual){step=i;t0=null;if(manual&&reduce){render(step,1);mark();return;}mark();kick();}
+  function frame(now){raf=null;if(t0===null)t0=now;var el=now-t0,t=Math.min(1,el/ANIM);render(step,t);
+    if(el>=ANIM+HOLD){if(playing){step=(step+1)%STEPS.length;t0=null;mark();}else{return;}}
+    if(visible&&(playing||t<1))raf=window.requestAnimationFrame(frame);}
+  function kick(){if(raf===null&&visible)raf=window.requestAnimationFrame(frame);}
+  playBtn.addEventListener("click",function(){playing=!playing;mark();if(playing)kick();});
+  if("IntersectionObserver" in window){new IntersectionObserver(function(en){visible=en[0].isIntersecting;if(visible)kick();},{threshold:0.2}).observe(host);}else{visible=true;}
+  render(0,reduce?1:0);mark();if(reduce){render(0,1);}else kick();
+})();
 
 /* ---------- Figure 3: token alignment. Three precomputed texts; any text on request via transformers.js ---------- */
 (function(){
