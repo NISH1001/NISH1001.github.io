@@ -134,10 +134,13 @@ figure [id=wm-anim-steps] button[aria-pressed=true]::after{content:"";position:a
 {: .wm-tech}
 
 <div class="paper-abstract wm-tech" markdown="1">
-**Abstract.** We fit a training-free linear map between the residual streams of a small and a large
-language model (Qwen2.5-0.5B / 1.5B, SmolLM2-135M / 360M, Gemma-3-270M, Pythia-160M) and test what the map
-can transfer. (1) A linear map exists (held-out R² ≈ 0.65), but a map from the large model's input
-embeddings alone reaches 0.35–0.59, which is 54–82% of that score (34–69% under a rotation map).
+**Abstract.** When two language models read the same text, each turns every token into a vector of
+numbers, its internal state. We ask whether the small model's state can be computed from the large
+model's by one linear formula, a *map*, fitted in a single closed-form step with no training, and whether
+that map can transfer anything from the large model into the small one. We test this on six models from four
+families, between 135M and 1.5B parameters (Qwen2.5, SmolLM2, Gemma-3, Pythia). (1) The map predicts about
+65% of the variation in the small model's state on held-out text (R² ≈ 0.65). A map that sees only the
+large model's input embeddings, which encode just which token is present, already reaches 0.35–0.59, which is 54–82% of that score (34–69% under a rotation map).
 (2) Facts transfer partly: swapping mapped hidden states transfers 56–82% as many facts as swapping a
 model's own states, and the subject's token embeddings alone account for a third to nine tenths of that.
 (3) A steering direction does not transfer in behaviour. A "looping" direction found in Qwen-1.5B and
