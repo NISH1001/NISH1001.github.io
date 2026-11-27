@@ -69,6 +69,8 @@ html.wm-short .wm-detail{display:none}
 .wm-run{font:inherit;font-size:.82rem;padding:.3rem .7rem;border-radius:.3rem;border:1px solid #0072B2;background:#0072B2;color:#fff;cursor:pointer}
 .wm-run[disabled]{opacity:.6;cursor:progress}
 #wm-anim-play{margin-left:auto;min-width:4.2rem}
+#wm-anim-steps button{position:relative;overflow:hidden}
+#wm-anim-steps button[aria-pressed=true]::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:calc(var(--p,0)*100%);background:rgba(255,255,255,.9)}
 #wm-anim text{font-family:var(--font,inherit)}
 .wm-prog{height:.5rem;border-radius:.25rem;background:var(--border,#ddd);overflow:hidden;margin:.2rem 0 .6rem}
 .wm-prog>div{height:100%;width:0;background:#0072B2;border-radius:.25rem;transition:width .15s}
@@ -1673,8 +1675,9 @@ function hbar(id,rows,o){
   var inS={c:[Lc[0]+cS[0],Lc[1]+cS[1]],k:1,a:0};
   function tf(st,p,o){var x=p[0]-o[0],y=p[1]-o[1],ca=Math.cos(st.a),sa=Math.sin(st.a);return[st.c[0]+st.k*(ca*x-sa*y),st.c[1]+st.k*(sa*x+ca*y)];}
   var midT={c:tf(homeS,cT,cS),k:homeS.k,a:homeS.a},inT={c:[Lc[0]+cT[0],Lc[1]+cT[1]],k:1,a:0};
+  var cur={S:homeS,T:homeT},start={S:homeS,T:homeT};
   function mix(A,B,t){return{c:[A.c[0]+(B.c[0]-A.c[0])*t,A.c[1]+(B.c[1]-A.c[1])*t],k:A.k+(B.k-A.k)*t,a:A.a+(B.a-A.a)*t};}
-  function ease(t){t=Math.max(0,Math.min(1,t));return t<0.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;}
+  function ease(t){t=Math.max(0,Math.min(1,t));return 1-Math.pow(1-t,3);}
   /* static scaffold */
   var s=S("wm-anim",W,H,"Animated schematic in four steps: three model spaces, mapping the small space into the large one, chaining maps, and what crosses the map");
   E("defs",{},s).innerHTML='<marker id="wm-an-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1,1 L9,5 L1,9" fill="none" stroke="var(--title,#222)" stroke-width="1.8"/></marker>';
@@ -1704,11 +1707,13 @@ function hbar(id,rows,o){
   function bez(A,B,C2,u){var v=1-u;return[v*v*A[0]+2*v*u*C2[0]+u*u*B[0],v*v*A[1]+2*v*u*C2[1]+u*u*B[1]];}
   function show(el,on){el.style.display=on?"":"none";}
   function render(step,t){
-    var e=ease(t),sS,sT;
-    if(step===0){sS=homeS;sT=homeT;}
-    else if(step===1){sS=mix(homeS,inS,e);sT=homeT;}
-    else if(step===2){sS=inS;sT=t<0.5?mix(homeT,midT,ease(t*2)):mix(midT,inT,ease(t*2-1));}
-    else{sS=homeS;sT=homeT;}
+    var e=ease(t),q=ease(t/0.4),sS,sT;
+    function settle(h){return{c:h.c,k:h.k*(0.8+0.2*e),a:h.a-0.6*(1-e)};}   /* step 1: each space turns into its own orientation */
+    if(step===0){sS=mix(start.S,settle(homeS),q);sT=mix(start.T,settle(homeT),q);}
+    else if(step===1){sS=mix(start.S,inS,e);sT=mix(start.T,homeT,q);}
+    else if(step===2){sS=mix(start.S,inS,q);sT=t<0.5?mix(start.T,midT,ease(t*2)):mix(midT,inT,ease(t*2-1));}
+    else{sS=mix(start.S,homeS,q);sT=mix(start.T,homeT,q);}
+    cur={S:sS,T:sT};
     setEl(outS,sS);setEl(outT,sT);
     pS.concat(pT).forEach(function(p,i){var q=tf(sS,p,cS);dS[i].setAttribute("cx",q[0]);dS[i].setAttribute("cy",q[1]);});
     pT.forEach(function(p,i){var q=tf(sT,p,cT);dT[i].setAttribute("cx",q[0]);dT[i].setAttribute("cy",q[1]);});
@@ -1728,7 +1733,7 @@ function hbar(id,rows,o){
     /* what crosses */
     var on=step===3;show(gArrow,on);show(gWire,on);
     dL.forEach(function(d){d.setAttribute("fill",on?C.red:C.blue);});
-    if(on){var u=ease((t-0.15)/0.65),A=[Lc[0]-10,Lc[1]-40],B=[homeS.c[0]+92,homeS.c[1]-58],p=bez(A,B,[(A[0]+B[0])/2,24],u);
+    if(on){var u=ease(t/0.9),A=[Lc[0]-10,Lc[1]-40],B=[homeS.c[0]+92,homeS.c[1]-58],p=bez(A,B,[(A[0]+B[0])/2,24],u);
       var ang=-0.5+homeS.a*u,len=34;arrow.setAttribute("x1",p[0]-Math.cos(ang)*len/2);arrow.setAttribute("y1",p[1]-Math.sin(ang)*len/2);arrow.setAttribute("x2",p[0]+Math.cos(ang)*len/2);arrow.setAttribute("y2",p[1]+Math.sin(ang)*len/2);
       arrowT.setAttribute("x",p[0]-30);arrowT.setAttribute("y",p[1]-22);arrowMark.textContent=u>=1?"✓":"";arrowMark.setAttribute("x",p[0]+46);arrowMark.setAttribute("y",p[1]-18);
       var A2=[Lc[0]-20,Lc[1]+44],B2=[homeS.c[0]+96,homeS.c[1]+56],q=bez(A2,B2,[(A2[0]+B2[0])/2,292],u);
@@ -1745,9 +1750,11 @@ function hbar(id,rows,o){
   STEPS.forEach(function(name,i){var b=document.createElement("button");b.type="button";b.textContent=(i+1)+"  "+name;b.addEventListener("click",function(){go(i,true);});segHost.appendChild(b);});
   function mark(){Array.prototype.forEach.call(segHost.children,function(c,j){c.setAttribute("aria-pressed",j===step?"true":"false");});read.textContent=TEXT[step];
     playBtn.textContent=playing?"Pause":"Play";playBtn.setAttribute("aria-pressed",playing?"true":"false");}
-  function go(i,manual){step=i;t0=null;if(manual&&reduce){render(step,1);mark();return;}mark();kick();}
+  function prog(p){Array.prototype.forEach.call(segHost.children,function(c,j){c.style.setProperty("--p",j===step?p:0);});}
+  function go(i,manual){start=cur;step=i;t0=null;if(manual&&reduce){render(step,1);mark();return;}mark();kick();}
   function frame(now){raf=null;if(t0===null)t0=now;var ANIM=DUR[step],el=now-t0,t=Math.min(1,el/ANIM);render(step,t);
-    if(el>=ANIM+HOLD){if(playing){step=(step+1)%STEPS.length;t0=null;mark();}else{return;}}
+    prog(playing?Math.min(1,el/(ANIM+HOLD)):1);
+    if(el>=ANIM+HOLD){if(playing){start=cur;step=(step+1)%STEPS.length;t0=null;mark();}else{return;}}
     if(visible&&(playing||t<1))raf=window.requestAnimationFrame(frame);}
   function kick(){if(raf===null&&visible)raf=window.requestAnimationFrame(frame);}
   playBtn.addEventListener("click",function(){playing=!playing;mark();if(playing)kick();});
