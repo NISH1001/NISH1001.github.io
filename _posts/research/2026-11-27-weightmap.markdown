@@ -26,6 +26,7 @@ published: true
 }
 .cite::after{display:none}
 .cite:hover::after,.cite:focus-within::after{display:block;opacity:1;visibility:visible}
+.wm-statement{border-left:3px solid var(--brand,#3aa99f);padding:.3rem 0 .3rem 1rem;margin:1rem 0 1.4rem;font-size:1.05rem;color:var(--title,#222)}
 .paper-abstract{border-left:3px solid var(--brand,#3aa99f);padding:.2rem 0 .2rem 1rem;margin:1.5rem 0;font-size:.95rem}
 .content h2,.content h3{scroll-margin-top:1.5rem}
 a.hanchor{margin-left:.45rem;text-decoration:none;font-weight:400;font-size:.72em;color:var(--brand,#3aa99f);opacity:0;transition:opacity .12s}
@@ -318,8 +319,14 @@ that distillation requires.
 
 ### 1.2 Problem statement
 
+<div class="wm-tech wm-statement" markdown="1">
+Is there a training-free mapping function between a small and a large language model, such that the
+large model's internal space contains the small model's? If there is, what can it transfer from the large
+model into the small one: states, facts, behaviours, weight edits, or ability?
+</div>
+
 <div class="wm-tech" markdown="1">
-Let $S$ and $L$ be two pretrained language models, with $S$ the smaller and less capable of the two. When
+Formally, let $S$ and $L$ be two pretrained language models, with $S$ the smaller and less capable of the two. When
 both read the same text, each produces a state vector for every token $t$ at every layer:
 $h^S_t \in \mathbb{R}^{d_S}$ in the small model and $h^L_t \in \mathbb{R}^{d_L}$ in the large one, with
 $d_S < d_L$. These vectors form each model's residual stream, the representation its blocks read from and
