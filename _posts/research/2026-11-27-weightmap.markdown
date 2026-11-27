@@ -127,17 +127,21 @@ the small one, without training anything.
 In November 2026 a result made that feel within reach. Researchers showed an AI agent editing a small
 model's weights by hand to fix a fault, with no training <span class="cite" data-ref="Takehi, R., Teoh, J., Zhang, A., &amp; Khattab, O. (2026). Sparks of Weight-Space Programming: LLMs can natively read &amp; write neural network weights. Blog post, MIT CSAIL, 2 Nov 2026."><a href="#ref-sparks">[2]</a></span>, and a follow-up reduced the fix to a
 few lines of maths <span class="cite" data-ref="Barry, N. (2026). Can a Linear Program Do Weight-Space Programming? Blog post, 9 Nov 2026."><a href="#ref-barry">[3]</a></span>. If a fix can be written by hand for one model, can it be translated into
-another? The question follows from my earlier project, ConceptGate <span class="cite" data-ref="Pantha, N. (2026). ConceptGate: Few-Shot Concept Reading and Steering in Frozen Language Models. Preprint, Zenodo. doi:10.5281/zenodo.24287378."><a href="#ref-conceptgate">[1]</a></span>, which steers a single model
-by nudging its internal state. I spent three weeks testing that on five small open models, on a laptop. This is the short
+another? The question follows from our earlier project, ConceptGate <span class="cite" data-ref="Pantha, N. (2026). ConceptGate: Few-Shot Concept Reading and Steering in Frozen Language Models. Preprint, Zenodo. doi:10.5281/zenodo.24287378."><a href="#ref-conceptgate">[1]</a></span>, which steers a single model
+by nudging its internal state. We spent three weeks testing that on five small open models, on a laptop. This is the short
 version. Switch on **Long form**, bottom right, for the full technical report.
 
 ### The idea
 {: .no_toc}
 
-Give two models the same sentence. Inside each one, every word becomes a long list of numbers that is
-rewritten layer by layer. I fit a formula, a *map*, that converts the large model's list into the small
-model's. It is solved in one step, the way a line is fitted through points. Then I use the map to carry
-things from the large model into the small one, and check whether they still work there.
+The idea is that a small model may be a compressed version of a large one. If so, what the small model
+represents should sit inside the large model's space, and some part of one should map directly onto the
+other. That is the first thing to test: does such a correspondence exist?
+
+To test it, give two models the same sentence. Inside each one, every word becomes a long list of numbers
+that is rewritten layer by layer. We fit a formula, a *map*, that converts one model's list into the
+other's. It is solved in one step, the way a line is fitted through points. If the map is good, the
+second question follows: can it carry what the large model has into the small one?
 
 <div class="wm-slot" data-fig="wm-fig-problem" data-cap="Two models read the same text. The map F converts the large model's internal state into the small model's. The question is what survives the trip."></div>
 
@@ -145,7 +149,7 @@ things from the large model into the small one, and check whether they still wor
 {: .no_toc}
 
 The map predicts about 65% of the small model's internal state. That sounds as if the two models think
-alike. But both are reading the same word, and the word alone predicts a lot. When I gave the map only
+alike. But both are reading the same word, and the word alone predicts a lot. When we gave the map only
 the word, and nothing the large model had worked out about it, it still scored between 35% and 59%.
 What the models share beyond the word is 13% to 30%.
 
@@ -157,7 +161,7 @@ of the similarity is the input they were both given.
 ### What crosses: a signal, and some facts
 {: .no_toc}
 
-The smallest model often gets stuck repeating itself. The large one never does. I located the
+The smallest model often gets stuck repeating itself. The large one never does. We located the
 "repeating" signal inside the large model, carried it through the map, and pushed the small model away
 from it. Repetition fell from 21% of answers to 10%.
 
@@ -173,8 +177,8 @@ large model computed: knowing which words spell the subject's name is enough.
 ### What does not cross: parts, wiring and skill
 {: .no_toc}
 
-I replaced one layer of the small model with a layer from the large one, translating on the way in and
-on the way out. The small model became worse than if I had deleted the layer.
+We replaced one layer of the small model with a layer from the large one, translating on the way in and
+on the way out. The small model became worse than if we had deleted the layer.
 
 <div class="wm-slot" data-fig="wm-tx" data-cap="0% means as bad as deleting the layer, 100% means as good as the original. The large model's layer, used as is, lands below zero."></div>
 
@@ -204,8 +208,8 @@ a rung to the ladder.
 ### Caveats
 {: .no_toc}
 
-All five models are small, 1.5 billion parameters at most. The test sets are small, and I tested one
-behaviour. A Stanford group published a similar map for much larger models while I was writing this
+All five models are small, 1.5 billion parameters at most. The test sets are small, and we tested one
+behaviour. A Stanford group published a similar map for much larger models while we were writing this
 <span class="cite" data-ref="Cheng, V., Liu, J., Yau, M., &amp; Ré, C. (2026). Plato&#x27;s Key. Blog post, Hazy Research, Stanford, 25 Nov 2026."><a href="#ref-platoskey">[11]</a></span>; where the two overlap, the results agree. The code and all results are on
 [GitHub](https://github.com/NISH1001/weightmap).
 </div>
