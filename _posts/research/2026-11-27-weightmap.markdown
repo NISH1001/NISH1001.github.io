@@ -146,14 +146,18 @@ on **Long form**, bottom right, for the full technical report.
 ### The idea
 {: .no_toc}
 
-The idea is that a small model may be a compressed version of a large one. If so, what the small model
-represents should sit inside the large model's space, and some part of one should map directly onto the
-other. That is the first thing to test: does such a correspondence exist?
+The idea is that a small model may be a compressed version of a large one. If that is so, the large
+model should contain the small one: some part of the large model's space, in its internal states and
+ultimately in its weights, should correspond to the small model. Two questions follow. Does the large
+model contain a part that matches the small model, and which part is it? And is there a *mapping
+function* that takes one onto the other?
 
-To test it, give two models the same sentence. Inside each one, every word becomes a long list of numbers
-that is rewritten layer by layer. We fit a formula, a *map*, that converts one model's list into the
-other's. It is solved in one step, the way a line is fitted through points. If the map is good, the
-second question follows: can it carry what the large model has into the small one?
+To test this, give two models the same sentence. Inside each one, every word becomes a long list of
+numbers that is rewritten layer by layer. We fit a mapping function, or *map* for short, that converts
+one model's list into the other's. It is solved in one step, the way a line is fitted through points. We
+test the map first on these internal states, where two models can be compared directly, and then on the
+weights themselves. If the map is good, a last question follows: can it carry what the large model has
+into the small one?
 
 <div class="wm-slot" data-fig="wm-fig-problem" data-cap="The idea in four steps. Each model has its own space. A map places the small space inside the large one, maps chain from tiny to small to large, and only some things cross. This is a sketch of the idea, not a plot of data."></div>
 
