@@ -148,18 +148,17 @@ on **Long form**, bottom right, for the full technical report.
 ### The idea
 {: .no_toc}
 
-The idea is that a small model may be a compressed version of a large one. If that is so, the large
-model should contain the small one: some part of the large model's space, in its internal states and
-ultimately in its weights, should correspond to the small model. Two questions follow. Does the large
-model contain a part that matches the small model, and which part is it? And is there a *mapping
-function* that takes one onto the other?
+The idea has two parts. First, there may be a *mapping function* between a smaller model and a larger
+one: a way to convert what happens inside one model into what happens inside the other. Second, the
+larger model's space might contain the smaller model's space, so that the small model corresponds to some
+part of the large one. If both hold, two questions follow: which part of the large model matches the
+small one, and can the mapping carry what the large model has into the small one?
 
 To test this, give two models the same sentence. Inside each one, every word becomes a long list of
-numbers that is rewritten layer by layer. We fit a mapping function, or *map* for short, that converts
-one model's list into the other's. It is solved in one step, the way a line is fitted through points. We
-test the map first on these internal states, where two models can be compared directly, and then on the
-weights themselves. If the map is good, a last question follows: can it carry what the large model has
-into the small one?
+numbers that is rewritten layer by layer. We fit the mapping function, or *map* for short, so that it
+converts one model's list into the other's. It is solved in one step, the way a line is fitted through
+points. We test the map first on these internal states, where two models can be compared directly, and
+then on the weights themselves.
 
 <div class="wm-slot" data-fig="wm-fig-problem" data-cap="The idea in four steps. Each model has its own space. A map places the small space inside the large one, maps chain from tiny to small to large, and only some things cross. This is a sketch of the idea, not a plot of data."></div>
 
