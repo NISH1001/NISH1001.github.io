@@ -1741,12 +1741,12 @@ function hbar(id,rows,o){
   /* controls and clock */
   var segHost=G("wm-anim-steps"),playBtn=G("wm-anim-play"),read=G("wm-anim-read"),step=0,t0=null,playing=true,visible=false,raf=null;
   var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;if(reduce)playing=false;
-  var ANIM=2600,HOLD=2800;
+  var DUR=[1200,1300,2000,1500],HOLD=2000;   /* motion per step in ms (the chain has two phases), then a pause to read */
   STEPS.forEach(function(name,i){var b=document.createElement("button");b.type="button";b.textContent=(i+1)+"  "+name;b.addEventListener("click",function(){go(i,true);});segHost.appendChild(b);});
   function mark(){Array.prototype.forEach.call(segHost.children,function(c,j){c.setAttribute("aria-pressed",j===step?"true":"false");});read.textContent=TEXT[step];
     playBtn.textContent=playing?"Pause":"Play";playBtn.setAttribute("aria-pressed",playing?"true":"false");}
   function go(i,manual){step=i;t0=null;if(manual&&reduce){render(step,1);mark();return;}mark();kick();}
-  function frame(now){raf=null;if(t0===null)t0=now;var el=now-t0,t=Math.min(1,el/ANIM);render(step,t);
+  function frame(now){raf=null;if(t0===null)t0=now;var ANIM=DUR[step],el=now-t0,t=Math.min(1,el/ANIM);render(step,t);
     if(el>=ANIM+HOLD){if(playing){step=(step+1)%STEPS.length;t0=null;mark();}else{return;}}
     if(visible&&(playing||t<1))raf=window.requestAnimationFrame(frame);}
   function kick(){if(raf===null&&visible)raf=window.requestAnimationFrame(frame);}
