@@ -4,7 +4,7 @@ title:  "Weightmap: Training-Free Linear Maps Between Small and Large Language M
 date:   2026-11-27 09:00:00 -0600
 categories: research
 tags: research llm interpretability weight-space-programming representation-similarity activation-steering model-stitching
-subtitle: "A closed-form linear map predicts 65% of a small language model's internal state from a large one's. More than half of that is the two models reading the same token. Directions and some facts cross the map; blocks, neurons, weight edits and ability do not."
+subtitle: "A training-free linear map predicts 65% of a small language model's state from a large one's, and much of that is the shared token. Whole states transfer. Compact edits do not."
 comments: false
 published: true
 ---
@@ -23,7 +23,8 @@ published: true
   opacity:0;visibility:hidden;transition:opacity .13s ease;
   white-space:normal;text-align:left;pointer-events:none;font-style:normal;
 }
-.cite:hover::after{opacity:1;visibility:visible}
+.cite::after{display:none}
+.cite:hover::after,.cite:focus-within::after{display:block;opacity:1;visibility:visible}
 .paper-abstract{border-left:3px solid var(--brand,#3aa99f);padding:.2rem 0 .2rem 1rem;margin:1.5rem 0;font-size:.95rem}
 .content h2,.content h3{scroll-margin-top:1.5rem}
 a.hanchor{margin-left:.45rem;text-decoration:none;font-weight:400;font-size:.72em;color:var(--brand,#3aa99f);opacity:0;transition:opacity .12s}
@@ -31,11 +32,12 @@ a.hanchor{margin-left:.45rem;text-decoration:none;font-weight:400;font-size:.72e
 a.sref{text-decoration:none;border-bottom:1px dotted currentColor;color:inherit}
 a.sref:hover{color:var(--brand,#3aa99f)}
 table{font-size:.9rem;font-variant-numeric:tabular-nums}
-.small-note{font-size:.85rem;color:var(--text,#666);opacity:.85}
+.small-note{font-size:.85rem;color:var(--text,#666)}
 
 /* Figures and widgets. Colours are the Okabe-Ito colour-blind-safe set. */
-.wm{--wm-blue:#0072B2;--wm-orange:#E69F00;--wm-red:#D55E00;--wm-green:#009E73;--wm-grey:#8f8f8a}
-[data-theme="dark"] .wm{--wm-blue:#56B4E9;--wm-orange:#E69F00;--wm-red:#F0845C;--wm-green:#35C9A0;--wm-grey:#8a8a90}
+.wm{--wm-blue:#0072B2;--wm-orange:#E69F00;--wm-red:#D55E00;--wm-green:#009E73;--wm-grey:#8f8f8a;--wm-purple:#AA4499;
+  --wm-orange-ink:#8C5A00;--wm-red-ink:#A84600;--wm-green-ink:#006F52;--wm-grey-ink:#5f5e59}
+[data-theme="dark"] .wm{--wm-blue:#56B4E9;--wm-orange:#E69F00;--wm-red:#F0845C;--wm-green:#35C9A0;--wm-grey:#8a8a90;--wm-purple:#CC79A7;--wm-orange-ink:#E69F00;--wm-red-ink:#F0845C;--wm-green-ink:#35C9A0;--wm-grey-ink:#b0b0b6}
 figure.wm{margin:2rem 0;padding:1rem 1rem .8rem;border:1px solid var(--border,#e6e4d9);border-radius:.4rem;background:var(--bg2,#f6f5ef)}
 figure.wm svg{display:block;width:100%;height:auto;color:var(--text,#666)}
 figure.wm figcaption{font-size:.85rem;line-height:1.5;color:var(--text,#666);margin-top:.6rem}
@@ -43,12 +45,13 @@ figure.wm figcaption b{color:var(--title,#222)}
 .wm .wm-mut{fill:var(--text,#666)}
 .wm .wm-ink{fill:var(--title,#222)}
 .wm-ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .9rem;font-size:.85rem;margin-bottom:.6rem}
+.wm-ctrl[hidden]{display:none}
 .wm-ctrl label{color:var(--title,#222);font-weight:600}
 .wm-ctrl input[type=range]{flex:1 1 180px;min-width:140px;accent-color:var(--wm-blue)}
 .wm-ctrl output{font-variant-numeric:tabular-nums;min-width:3.2em}
 .wm-seg{display:inline-flex;flex-wrap:wrap;gap:.25rem}
 .wm-seg button{font:inherit;font-size:.82rem;padding:.25rem .6rem;border-radius:.3rem;border:1px solid var(--border,#ccc);background:var(--bg,#fff);color:var(--title,#222);cursor:pointer}
-.wm-seg button[aria-pressed=true]{background:var(--wm-blue);border-color:var(--wm-blue);color:#fff}
+.wm-seg button[aria-pressed=true]{background:#0072B2;border-color:#0072B2;color:#fff}
 .wm-seg button:focus-visible{outline:2px solid var(--wm-blue);outline-offset:2px}
 .wm-legend{display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.8rem;color:var(--text,#666);margin-bottom:.4rem}
 .wm-legend i{display:inline-block;width:.75rem;height:.75rem;border-radius:2px;margin-right:.35rem;vertical-align:-1px}
@@ -61,17 +64,26 @@ html.wm-short .wm-tech,html.wm-short .wm-long,html.wm-short .toc-container{displ
 html:not(.wm-short) .wm-article{display:none}
 html.wm-short figure.wm figcaption:not(.wm-cap-plain){display:none}
 html:not(.wm-short) .wm-cap-plain{display:none}
+/* short form: charts keep their marks; the report's controls, legends and read-outs are hidden, except the
+   steps of Figure 1 and the task switch of the overlap figure */
+html.wm-short .wm-article figure:not([id=wm-fig-problem]) .wm-ctrl,
+html.wm-short .wm-article figure:not([id=wm-fig-problem]) .wm-legend,
+html.wm-short .wm-article figure:not([id=wm-fig-problem]) .wm-read,
+html.wm-short .wm-article [id=wm-lp-tune]{display:none}
+html.wm-short .wm-article figure:has([id=wm-venn]) .wm-ctrl{display:flex}
+html.wm-short .footnotes,html.wm-short h2[id=footnotes]{display:none}
+html:not(.wm-js) .wm-ctrl,html:not(.wm-js) .wm-legend,html:not(.wm-js) .wm-article{display:none}
+figure.wm svg [tabindex]:focus-visible{outline:none;stroke:var(--title,#222);stroke-width:2.5}
 .wm-article{font-size:1.04rem}
-.wm-article h3{margin-top:2rem}
+.wm-article h2{margin-top:2rem}
 .content .katex-display{overflow-x:auto;overflow-y:hidden;padding:.2rem 0}
 .wm-detail{border-left:2px solid var(--border,#e6e4d9);padding-left:1rem;margin:1.2rem 0}
 html.wm-short .wm-detail{display:none}
 .wm-run{font:inherit;font-size:.82rem;padding:.3rem .7rem;border-radius:.3rem;border:1px solid #0072B2;background:#0072B2;color:#fff;cursor:pointer}
 .wm-run[disabled]{opacity:.6;cursor:progress}
-#wm-anim-play{margin-left:auto;min-width:4.2rem}
-#wm-anim-steps button{position:relative;overflow:hidden}
-#wm-anim-steps button[aria-pressed=true]::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:calc(var(--p,0)*100%);background:rgba(255,255,255,.9)}
-#wm-anim text{font-family:var(--font,inherit)}
+figure [id=wm-anim-play]{margin-left:auto;min-width:4.2rem}
+figure [id=wm-anim-steps] button{position:relative;overflow:hidden}
+figure [id=wm-anim-steps] button[aria-pressed=true]::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:calc(var(--p,0)*100%);background:rgba(255,255,255,.9)}
 .wm-prog{height:.5rem;border-radius:.25rem;background:var(--border,#ddd);overflow:hidden;margin:.2rem 0 .6rem}
 .wm-prog>div{height:100%;width:0;background:#0072B2;border-radius:.25rem;transition:width .15s}
 .wm-prog.wm-ind>div{width:35%;animation:wm-slide 1.1s ease-in-out infinite}
@@ -95,37 +107,49 @@ html.wm-short .wm-detail{display:none}
   .content .katex-display{max-width:100%;position:relative}
   .content .katex{position:relative}
   .wm-fab{right:auto;left:.75rem;bottom:.75rem}
-  .cite::after{display:none}   /* hover cards are hidden but still widen the page; touch screens have no hover */
+  .cite:hover::after,.cite:focus-within::after{display:none}   /* touch screens have no hover */
   figure.wm{padding:.7rem .6rem .6rem}
+  figure.wm div[id^=wm-]:not(.wm-ctrl):not(.wm-read):not(.wm-prog){overflow-x:auto}
+  figure.wm svg{min-width:540px}
+  body{padding-bottom:4rem}
+  figure [id=wm-anim-read]{min-height:7.6em}
 }
 .wm-detail table{display:block;overflow-x:auto}
 .content .language-bibtex{position:relative}
 .wm-copy{position:absolute;top:.4rem;right:.4rem;font-size:.75rem;padding:.15rem .5rem;border-radius:.25rem;border:1px solid var(--border,#ccc);background:var(--bg,#fff);color:var(--title,#222);cursor:pointer}
 </style>
+<script>try{var q=new URLSearchParams(location.search).get("form"),d=document.documentElement;d.classList.add("wm-js");q=q&&q.toLowerCase();if(q!=="short"&&q!=="long"&&q!=="full")q=null;if(q==="short"||(!q&&localStorage.getItem("wm-version")==="short"))d.classList.add("wm-short");}catch(e){document.documentElement.classList.add("wm-js");}</script>
+<noscript><p class="small-note">The interactive figures need JavaScript. The tables in each section hold the same numbers.</p></noscript>
 
-> **Backstory.** I had been circling this idea for a while. My earlier project, ConceptGate <span class="cite" data-ref="Pantha, N. (2026). ConceptGate: Few-Shot Concept Reading and Steering in Frozen Language Models. Preprint, Zenodo. doi:10.5281/zenodo.24287378."><a href="#ref-conceptgate">[1]</a></span>,
+> **Backstory.** We had been circling this idea for a while. Our earlier project, ConceptGate <span class="cite" data-ref="Pantha, N. (2026). ConceptGate: Few-Shot Concept Reading and Steering in Frozen Language Models. Preprint, Zenodo. doi:10.5281/zenodo.24287378."><a href="#ref-conceptgate">[1]</a></span>,
 > reads and steers concepts inside one frozen model by treating a concept as a direction in its
-> activations. The obvious next question was whether the same direction exists in a *different* model,
-> and whether something simple could carry it across. Then, in early November 2026, "Sparks of
+> activations. The next question was whether the same direction exists in a *different* model,
+> and whether something simple could transfer it across. Then, in early November 2026, "Sparks of
 > Weight-Space Programming" <span class="cite" data-ref="Takehi, R., Teoh, J., Zhang, A., &amp; Khattab, O. (2026). Sparks of Weight-Space Programming: LLMs can natively read &amp; write neural network weights. Blog post, MIT CSAIL, 2 Nov 2026."><a href="#ref-sparks">[2]</a></span> showed an agent editing a small model's weights by hand, with no
 > training, and Barry <span class="cite" data-ref="Barry, N. (2026). Can a Linear Program Do Weight-Space Programming? Blog post, 9 Nov 2026."><a href="#ref-barry">[3]</a></span> reduced its headline edit to one direction plus a linear program. That made
-> the question concrete: can a weight-space program written for one model be carried into another?
-> This post reports what I found. The project is called **weightmap**.
+> the question concrete: can a weight-space program written for one model be transferred into another?
+> This post reports what we found. The project is called **weightmap**.
 {: .wm-tech}
 
 <div class="paper-abstract wm-tech" markdown="1">
 **Abstract.** We fit a training-free linear map between the residual streams of a small and a large
-language model (Qwen2.5-0.5B / 1.5B, SmolLM2-135M / 360M, Gemma-3-270M) and test what the map can carry.
-(1) The map exists and looks strong (held-out R² ≈ 0.65), but an embedding-only control shows that more
-than half of that is token identity; the context-dependent shared part is 0.13–0.30. (2) Directions
-carry: a "looping" direction found in Qwen-1.5B and mapped into SmolLM2-135M cuts its loop rate from
-21% to 10%, and has cosine 0.985 with the small model's own direction. (3) Facts carry partly: swapping
-mapped hidden states transfers 56–82% as many facts as swapping a model's own states, and about half of
-that is recoverable from the subject's token embeddings alone. (4) Computation does not carry: a block of
-the large model run inside the small one through the map is worse than deleting the block, and the
-neurons that trigger a sparse weight edit have no counterpart across models (R² 0.05). (5) Ability does
-not carry: no edit moved MATH accuracy, and none solved a problem the small model never solves by itself.
-In short, models share coordinates for *what* they represent, not for *how* they compute it.
+language model (Qwen2.5-0.5B / 1.5B, SmolLM2-135M / 360M, Gemma-3-270M, Pythia-160M) and test what the map
+can transfer. (1) A linear map exists (held-out R² ≈ 0.65), but a map from the large model's input
+embeddings alone reaches 0.35–0.59, which is 54–82% of that score (34–69% under a rotation map).
+(2) Facts transfer partly: swapping mapped hidden states transfers 56–82% as many facts as swapping a
+model's own states, and the subject's token embeddings alone account for a third to nine tenths of that.
+(3) A steering direction does not transfer in behaviour. A "looping" direction found in Qwen-1.5B and
+mapped into SmolLM2-135M has cosine 0.82 with the small model's own direction when the map is fitted on
+unrelated text, inside the range that random relabellings of the texts give, and steering with it leaves
+the loop rate at 18.5% against 21% unedited. An earlier version of this result (21% to 10%) came from
+fitting the map on the looping texts themselves. (4) A weight edit transfers in a dense form and not in a
+sparse one. Eight of the small model's neurons cannot reproduce the large model's loop trigger (R² 0.05).
+Re-expressed through 574 neurons and used to gate the small model's own loop direction, the trigger cuts
+loops from 21% to 10%, where three unselective dense controls give 21.5% to 32%. The trigger was fitted
+with loop labels from the small model's outputs. (5) Computation and ability do not transfer: a block of
+the large model run inside the small one through the map is worse than deleting the block, and no edit
+moved MATH accuracy. In these experiments the objects that transferred were distributed, and the compact
+ones that weight-space programming relies on, one direction or eight neurons, did not.
 </div>
 
 <div class="small-note wm-tech" markdown="1">
@@ -140,19 +164,20 @@ In November 2026, "Sparks of Weight-Space Programming" <span class="cite" data-r
 small language model by editing its weights directly, with no training. A follow-up <span class="cite" data-ref="Barry, N. (2026). Can a Linear Program Do Weight-Space Programming? Blog post, 9 Nov 2026."><a href="#ref-barry">[3]</a></span> reduced the
 fix to a few lines of maths. Both worked on one model at a time.
 
-This report asks whether such a fix can be carried from one model into another. Before that, it asks
-whether a small model's internal space sits inside a large model's, so that there is something to carry
-the fix through. The tests use five small open models and no training. This is the short version. Switch
-on **Long form**, bottom right, for the full technical report.
+This report asks whether such a fix can be transferred from one model into another. Before that, it asks
+whether a small model's internal space sits inside a large model's, so that there is something to transfer
+the fix through. The tests use six small open models and no training. Three matter most below: we call SmolLM2-135M the
+*tiny* model, Qwen2.5-0.5B the *small* model and Qwen2.5-1.5B the *large* model. This is the short version. Turn on
+the **Long form** switch at the bottom of the screen for the full technical report.
 
-### The idea
-{: .no_toc}
+## The idea
+{: .no_toc #short-idea}
 
 The idea has two parts. First, there may be a *mapping function* between a smaller model and a larger
 one: a way to convert what happens inside one model into what happens inside the other. Second, the
 larger model's space might contain the smaller model's space, so that the small model corresponds to some
 part of the large one. If both hold, two questions follow: which part of the large model matches the
-small one, and can the mapping carry what the large model has into the small one?
+small one, and can the mapping transfer what the large model has into the small one?
 
 To test this, give two models the same sentence. Inside each one, every word becomes a long list of
 numbers that is rewritten layer by layer. We fit the mapping function, or *map* for short, so that it
@@ -160,94 +185,106 @@ converts one model's list into the other's. It is solved in one step, the way a 
 points. We test the map first on these internal states, where two models can be compared directly, and
 then on the weights themselves.
 
-<div class="wm-slot" data-fig="wm-fig-problem" data-cap="The idea in four steps. Each model has its own space. A map places the small space inside the large one, maps chain from tiny to small to large, and only some things cross. This is a sketch of the idea, not a plot of data."></div>
+<div class="wm-slot" data-fig="wm-fig-problem" data-cap="The idea in four steps. Each model has its own space. A map places the small space inside the large one, and maps chain between large, small and tiny. States and some facts cross the map; compact edits do not. This is a sketch of the idea, not a plot of data."></div>
 
 We turned this into five guesses, from modest to bold, and tested each one.
 
-<div class="wm-slot" data-fig="wm-fig-hyp" data-cap="The five guesses. Orange is the small model, blue the large one, grey a tiny one. The star in H4 is a skill the small model lacks."></div>
+<div class="wm-slot" data-fig="wm-fig-hyp" data-cap="The five guesses. S is the small model (orange), L the large one (blue), and F the map; grey is a tiny model. The star in H4 is a skill the small model lacks. Outcome: H1 and H2 hold, H3 mostly holds, H4 fails, H5 holds for prediction."></div>
 
-### The map works, and half of it is the same word
-{: .no_toc}
+## The map works, but much of it is the shared input word
+{: .no_toc #short-map}
 
 The map predicts about 65% of the small model's internal state. That sounds as if the two models think
 alike. But both are reading the same word, and the word alone predicts a lot. When we gave the map only
 the word, and nothing the large model had worked out about it, it still scored between 35% and 59%.
-What the models share beyond the word is 13% to 30%.
+What the models share beyond the word is 13% to 29%.
 
-<div class="wm-slot" data-fig="wm-map" data-cap="Grey: what the word alone explains. Blue: what the large model adds on top. The total is the headline score."></div>
+<div class="wm-slot" data-fig="wm-map" data-cap="Each bar is the map's score for one small-model layer, on a scale where 1 is perfect. Grey: what the word alone explains. Blue: what the large model adds on top. The red tick is an untrained copy of the large model."></div>
 
-This matters beyond these experiments. A claim that two models are similar inside should say how much
-of the similarity is the input they were both given.
+A claim that two models are similar inside should therefore say how much of the similarity is the input
+they were both given. Maps also chain: mapping from large to small to tiny scores about 95% as well as
+mapping from large to tiny directly. Concurrent work from a Stanford group reports a similar map for much
+larger models <span class="cite" data-ref="Cheng, V., Liu, J., Yau, M., &amp; Ré, C. (2026). Plato&#x27;s Key. Blog post, Hazy Research, Stanford, 25 Nov 2026."><a href="#ref-platoskey">[11]</a></span>; where the two overlap, the results agree.
 
-### What crosses: a signal, and some facts
-{: .no_toc}
+## What transfers: facts, and a detector spread over many neurons
+{: .no_toc #short-crosses}
 
-The smallest model often gets stuck repeating itself. The large one never does. We located the
-"repeating" signal inside the large model, carried it through the map, and pushed the small model away
-from it. Repetition fell from 21% of answers to 10%.
+Facts transfer. Copy one model's internal state for one subject into another model while it is reading
+about a different subject, and the second model answers about the first subject. This works about three
+quarters as often as using the second model's own state. In four of the six model pairs, more than half
+of that needs nothing the first model computed: the words that spell the subject are enough.
 
-<div class="wm-slot" data-fig="wm-loops" data-cap="Share of answers where the small model gets stuck repeating, with error bars. A random push of the same size makes it worse."></div>
+<div class="wm-slot" data-fig="wm-swap" data-cap="How often a fact transfers between two models. Grey: the receiving model's own state, the best possible. Blue and green: the other model's state, sent through the map. Orange: only the words that spell the subject, with nothing the other model worked out."></div>
 
-Facts cross too. Copy the large model's internal state for one subject into the small model while it is
-reading about a different subject, and the small model answers about the first. This works about three
-quarters as often as using the small model's own state. Once more, about half of that needs nothing the
-large model computed: knowing which words spell the subject's name is enough.
+A detector transfers too, if it is spread over many neurons. The tiny model often gets stuck repeating
+itself. The large model did not repeat on any of the same 200 questions. Inside the large model, a few
+neurons detect when the tiny model's text has started to repeat. We re-expressed that detector through
+574 of the tiny model's own neurons and wrote it into the tiny model's weights, so that it switches on a
+push away from repeating. Repetition fell from 21% of answers to 10%. Three scrambled versions of the
+same edit did not help.
 
-<div class="wm-slot" data-fig="wm-swap" data-cap="How often a fact moves between two models. Orange bars use only the words that spell the subject, and nothing the donor model worked out."></div>
+Two facts limit what this shows. The push itself is the tiny model's own "repeating" direction, and the
+detector had been trained on the tiny model's own repeating texts. So the large model's detector can be
+rewritten in the tiny model's neurons. That does not show the large model knows something the tiny one
+lacks. The tiny model's own 8-neuron edit did slightly better, at 8.5%.
 
-### What does not cross: parts, wiring and skill
-{: .no_toc}
+## What does not transfer: compact edits, parts and skill
+{: .no_toc #short-not}
 
-We replaced one layer of the small model with a layer from the large one, translating on the way in and
+A steering direction does not transfer. We located the "repeating" direction inside the large model,
+mapped it across, and pushed the tiny model away from it. In our first run repetition fell from 21% to
+10%. That was an artefact: we had fitted the map on the very texts in which the tiny model repeats. With
+a map fitted on unrelated text, repetition stayed at 18.5%.
+
+<div class="wm-slot" data-fig="wm-loops" data-cap="Share of answers where the tiny model gets stuck repeating, after pushing it away from each direction, with error bars. The dashed line is no edit. The tiny model's own direction (S) helps. The large model's direction (L) helps only when the map was fitted on the same texts, which is an artefact."></div>
+
+The detector does not transfer in compact form either. Squeezed into 8 neurons, the size weight-space
+programming works with, it did not help. We first read that as "the large model's neurons have no match
+in the tiny one". With no limit on the number of neurons, the same detector works, so that reading was
+wrong.
+
+<div class="wm-slot" data-fig="wm-lp-test" data-cap="Repetition after each 8-neuron edit, with error bars; the dashed line is no edit. S is the tiny model and L the large one. The tiny model's own edit works. The 8-neuron edit copied from the large model does not."></div>
+
+We also replaced one layer of the small model with a layer from the large one, mapping on the way in and
 on the way out. The small model became worse than if we had deleted the layer.
 
-<div class="wm-slot" data-fig="wm-tx" data-cap="0% means as bad as deleting the layer, 100% means as good as the original. The large model's layer, used as is, lands below zero."></div>
+<div class="wm-slot" data-fig="wm-tx" data-cap="0% means as bad as deleting the layer, 100% means as good as the original. The large model's layer, used as is (blue), lands below zero. Even adjusted (green), it does worse than a simple stand-in built from the small model alone (grey)."></div>
 
-Hand-written weight edits fail in the same way. Inside one model they work: changing 8 of the 1,536
-neurons in one layer cut the small model's repetition from 21% to 8.5%. Copied across from the large
-model, the same kind of edit did nothing. The direction to push carries over. The neurons that decide
-when to push do not, because the large model's neurons have no counterparts in the small one.
+No edit improved the small model's maths. None of the problems it never solves became solvable. The
+models also largely succeed on the same problems: the large model solves 82% of the maths problems the
+small one solves. So a small model has little to give a large one, and what the large model has beyond
+the small one did not transfer.
 
-<div class="wm-slot" data-fig="wm-lp-test" data-cap="Top: choosing how hard the edit pushes; too hard and the output stops making sense. Bottom: repetition after each 8-neuron edit. The edit copied from the large model does not help."></div>
+<div class="wm-slot" data-fig="wm-venn" data-cap="Problems solved by the tiny (SmolLM2-135M), small (Qwen-0.5B) and large (Qwen-1.5B) models. Most of what a smaller model solves, a larger one solves too, on maths and on trivia."></div>
 
-And nothing made the small model better at maths. Not one problem that it could never solve became
-solvable.
+## Why
+{: .no_toc #short-why}
 
-### Why
-{: .no_toc}
+Our reading is this. Each model passes a running summary of the text from layer to layer. Both models are
+tied to the same words going in and coming out, so the summaries line up well enough to map as a whole. A
+compact edit is different. One direction, or a few neurons, is found inside one model from that model's
+own activity, and in these tests it stayed specific to that model.
 
-Comparing which problems each model solves gives a hint. On maths the models form a ladder: nearly
-everything a smaller model solves, a bigger one solves too. On trivia they do not. Each model knows
-facts the others miss.
+In short: a map between models transfers information in distributed form. The small edits that
+weight-space programming writes by hand stay with the model they were found in.
 
-<div class="wm-slot" data-fig="wm-venn" data-cap="Problems solved by a tiny, a small and a large model. On maths the circles nest. On trivia they only overlap."></div>
+## Limitations
+{: .no_toc #short-limitations}
 
-Each model passes a running summary of the text from layer to layer. Both models are tied to the same
-words going in and coming out, so their summaries line up and can be translated. The wiring inside each
-layer is private to the model. A map can therefore carry *what* a model is tracking, and cannot carry
-*how* it works things out. Edits can unblock something a model already does unreliably. They do not add
-a rung to the ladder.
+These results come from small models and small tests. All six models have 1.5 billion parameters or
+fewer, and larger models may share more than these do. Most comparisons rest on 86 to 200 examples and
+some on fewer, so several of the differences reported here are within noise. We tested one behaviour,
+repetition, and one kind of weight edit. Two of our first conclusions reversed when we added controls. Two
+positive results have not had the same control: the large model's detector, and one direction in the maths
+test, were both fitted on the texts under study. The word-only check is a lower bound, so the part the
+models share beyond the word may be smaller than 13% to 29%.
 
-### Limitations
-{: .no_toc}
+## What's next
+{: .no_toc #short-next}
 
-These results come from small models and small tests. All five models have 1.5 billion parameters or
-fewer, and larger models may share more than these do. The test sets are small, between 86 and 200
-examples each, so several of the differences reported here are within noise. We tested one behaviour,
-repetition, as something to move between models, and one kind of weight edit. The check that showed how
-much of the map is "the same word" gives a minimum, so the truly shared part could be smaller still.
-
-Concurrent work from a Stanford group reports a similar map for much larger models
-<span class="cite" data-ref="Cheng, V., Liu, J., Yau, M., &amp; Ré, C. (2026). Plato&#x27;s Key. Blog post, Hazy Research, Stanford, 25 Nov 2026."><a href="#ref-platoskey">[11]</a></span>; where the two overlap, the results agree.
-
-### What's next
-{: .no_toc}
-
-Four things. First, test the idea with weight-space programming itself: let an AI agent read two models'
-weights and try to carry a fix from one to the other, a much freer search than the simple formula used
-here. Second, repeat everything on larger general-purpose models, to see whether parts and wiring start
-to correspond as models grow. Third, compare a model with a fine-tuned copy of itself. The two share
-their wiring, so an edit may carry over with no map at all, and the interesting question is how long
+Four next steps follow. First, test the idea with weight-space programming itself: let an AI agent read two models'
+weights and try to transfer a fix from one to the other, a much freer search than the linear map used here. Second, repeat everything on larger general-purpose models, to see whether layers and neurons start to correspond as models grow. Third, compare a model with a fine-tuned copy of itself. The two share
+their neurons, so an edit may transfer over with no map at all, and the interesting question is how long
 that lasts as fine-tuning goes on. Fourth, take a small model that has been properly fine-tuned on one
 subject and ask whether it still fits inside a general large model, or whether it now knows things the
 large one does not.
@@ -256,7 +293,7 @@ The code and all results are on [GitHub](https://github.com/NISH1001/weightmap).
 </div>
 
 <div class="wm-long" markdown="1">
-## 1. Motivation
+## 1. Introduction
 
 <div class="wm-tech" markdown="1">
 This project grew out of two lines of work: steering a model through directions in its activations, and
@@ -264,7 +301,7 @@ editing a model's weights directly. This section connects them, states the probl
 and summarises what we found.
 </div>
 
-### 1.1 From ConceptGate to weight space
+### 1.1 Background: concept steering and weight-space programming
 
 <div class="wm-tech" markdown="1">
 ConceptGate <span class="cite" data-ref="Pantha, N. (2026). ConceptGate: Few-Shot Concept Reading and Steering in Frozen Language Models. Preprint, Zenodo. doi:10.5281/zenodo.24287378."><a href="#ref-conceptgate">[1]</a></span> works inside a single model: it estimates a concept direction from a few
@@ -272,10 +309,10 @@ examples and adds or subtracts it during generation, as in activation steering <
 cross-model version plausible. Different models' representations become more alike as models improve
 <span class="cite" data-ref="Huh, M., Cheung, B., Wang, T., &amp; Isola, P. (2024). The Platonic Representation Hypothesis. ICML 2024. arXiv:2405.07987."><a href="#ref-prh">[5]</a></span>, and steering vectors have been transferred between models through learned maps <span class="cite" data-ref="Oozeer, N., et al. (2025). Activation Space Interventions Can Be Transferred Between Large Language Models. arXiv:2503.04429."><a href="#ref-oozeer">[6]</a></span>.
 
-Weight-space programming <span class="cite" data-ref="Takehi, R., Teoh, J., Zhang, A., &amp; Khattab, O. (2026). Sparks of Weight-Space Programming: LLMs can natively read &amp; write neural network weights. Blog post, MIT CSAIL, 2 Nov 2026."><a href="#ref-sparks">[2]</a></span> raises the stakes. If an agent can write a behaviour directly into
+Weight-space programming <span class="cite" data-ref="Takehi, R., Teoh, J., Zhang, A., &amp; Khattab, O. (2026). Sparks of Weight-Space Programming: LLMs can natively read &amp; write neural network weights. Blog post, MIT CSAIL, 2 Nov 2026."><a href="#ref-sparks">[2]</a></span> suggests a stronger use of such a map. If an agent can write a behaviour directly into
 weights, then a map between models might do more than translate activations. It might translate
-*edits*, or even carry a larger model's ability into a smaller one with no training, which would be
-distillation run backwards from the weights.
+*edits*, or even transfer a larger model's ability into a smaller one on the weights, without the training
+that distillation requires.
 </div>
 
 ### 1.2 Problem statement
@@ -285,7 +322,8 @@ Let $S$ and $L$ be two pretrained language models, with $S$ the smaller and less
 both read the same text, each produces a state vector for every token $t$ at every layer:
 $h^S_t \in \mathbb{R}^{d_S}$ in the small model and $h^L_t \in \mathbb{R}^{d_L}$ in the large one, with
 $d_S < d_L$. These vectors form each model's residual stream, the representation its blocks read from and
-write to.
+write to. *Layer* $\ell$ means the residual stream after block $\ell$, and *block* means the attention and MLP
+computation between two layers. We drop the layer index when the layer is fixed.
 
 We look for a map $F : \mathbb{R}^{d_L} \to \mathbb{R}^{d_S}$ between a layer of $L$ and a layer of $S$
 such that $F(h^L_t) \approx h^S_t$ on text that was not used to fit it. We restrict $F$ to maps obtained
@@ -306,7 +344,7 @@ walks through the idea.
 <div class="wm-ctrl"><span class="wm-seg" id="wm-anim-steps"></span><button type="button" id="wm-anim-play" class="wm-run">Pause</button></div>
 <div id="wm-anim"></div>
 <div class="wm-read" id="wm-anim-read" style="min-height:2.6em"></div>
-<figcaption><b>Figure 1.</b> The idea in four steps. Each model has its own space of internal states. A map places the small model's space inside a region of the large model's, and maps chain from a tiny model through a small one to a large one. Directions cross the map, the wiring inside a model does not, and what only the large model has stays where it is. The figure is a schematic of the claims tested in this report and is not drawn from data; the evidence is in §4 to §6.</figcaption>
+<figcaption><b>Figure 1.</b> The figure sketches the idea in four steps. Each model has its own space of internal states. A map places the small model's space inside a region of the large model's, and maps chain between a large model, a small one and a tiny one. Whole states and some facts cross the map. Compact edits, such as one direction or eight neurons, do not, and what only the large model has stays where it is. The figure is a schematic of the claims tested in this report and is not drawn from data; the evidence is in §4 to §6.</figcaption>
 </figure>
 
 ### 1.3 Hypotheses
@@ -335,23 +373,23 @@ where $L$ is better. Support would be a gain in held-out accuracy, and in partic
 it otherwise never solves. It fails if accuracy is unchanged, or if only problems $S$ could already solve
 some of the time are affected (§5.1).
 
-**H5, composition.** For three models $A$, $B$, $C$, the composed map $F_{BC} \circ F_{AB}$ performs as
-well as a map fitted directly from $A$ to $C$. It fails if error accumulates along the chain (§4.4).
+**H5, composition.** For three models $M_1$, $M_2$, $M_3$, the composed map $F_{23} \circ F_{12}$ performs
+as well as a map fitted directly from $M_1$ to $M_3$. It fails if error accumulates along the chain (§4.4).
 
 The weight-space programming results add two questions that the hypotheses above do not cover, and §6
 tests them: whether $F$ relates the two models' *computation*, so that a block of $L$ can run inside $S$,
-and whether a sparse weight edit found in $L$ can be carried into $S$.
+and whether a sparse weight edit found in $L$ can be transferred into $S$.
 </div>
 
 <figure class="wm wm-sketch" id="wm-fig-hyp">
-<svg viewBox="0 0 680 190" role="img" aria-label="Five sketches, one per hypothesis: related regions, a map, containment, ability transfer, and chained maps">
+<div id="wm-hyp"><svg viewBox="0 0 680 190" role="img" aria-label="Five sketches, one per hypothesis: related regions, a map, containment, ability transfer, and chained maps">
 <defs>
 <filter id="wm-rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/></filter>
 <marker id="wm-sk-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1,1 L9,5 L1,9" fill="none" stroke="var(--title,#222)" stroke-width="1.6"/></marker>
 </defs>
 <g filter="url(#wm-rough)" fill="none" stroke="var(--title,#222)" stroke-width="1.8" stroke-linecap="round"><path d="M136,20 L136,180" stroke="var(--border,#ddd)"/><path d="M272,20 L272,180" stroke="var(--border,#ddd)"/><path d="M408,20 L408,180" stroke="var(--border,#ddd)"/><path d="M544,20 L544,180" stroke="var(--border,#ddd)"/><circle cx="50" cy="96" r="28" fill="var(--wm-orange)" fill-opacity=".2" stroke="var(--wm-orange)"/><circle cx="84" cy="96" r="36" fill="var(--wm-blue)" fill-opacity=".2" stroke="var(--wm-blue)"/><circle cx="168" cy="100" r="17" fill="var(--wm-orange)" fill-opacity=".2" stroke="var(--wm-orange)"/><circle cx="238" cy="100" r="24" fill="var(--wm-blue)" fill-opacity=".2" stroke="var(--wm-blue)"/><path d="M214,94 C202,84 194,84 186,92" marker-end="url(#wm-sk-ah)"/><circle cx="340" cy="96" r="42" fill="var(--wm-blue)" fill-opacity=".2" stroke="var(--wm-blue)"/><circle cx="330" cy="104" r="18" fill="var(--wm-orange)" fill-opacity=".2" stroke="var(--wm-orange)"/><circle cx="440" cy="104" r="17" fill="var(--wm-orange)" fill-opacity=".2" stroke="var(--wm-orange)"/><circle cx="510" cy="104" r="24" fill="var(--wm-blue)" fill-opacity=".2" stroke="var(--wm-blue)"/><path d="M488,92 C476,70 462,70 452,86" marker-end="url(#wm-sk-ah)"/><path d="M510,94 l3,7 l8,1 l-6,5 l2,8 l-7,-4 l-7,4 l2,-8 l-6,-5 l8,-1 z" fill="var(--wm-red)" stroke="var(--wm-red)"/><circle cx="656" cy="108" r="17" fill="var(--wm-blue)" fill-opacity=".2" stroke="var(--wm-blue)"/><circle cx="612" cy="108" r="12" fill="var(--wm-orange)" fill-opacity=".2" stroke="var(--wm-orange)"/><circle cx="572" cy="108" r="8" fill="var(--wm-grey)" fill-opacity=".3" stroke="var(--wm-grey)"/><path d="M638,108 L627,108" marker-end="url(#wm-sk-ah)"/><path d="M599,108 L582,108" marker-end="url(#wm-sk-ah)"/><path d="M652,88 C628,58 590,58 572,96" stroke-dasharray="5 5" marker-end="url(#wm-sk-ah)"/></g>
 <g fill="var(--title,#222)"><text x="68" y="26" text-anchor="middle" font-size="15" font-weight="700">H1 · related</text><text x="68" y="176" text-anchor="middle" font-size="12.5" fill="var(--text,#666)">S and L overlap</text><text x="204" y="26" text-anchor="middle" font-size="15" font-weight="700">H2 · a map</text><text x="204" y="176" text-anchor="middle" font-size="12.5" fill="var(--text,#666)">F : L → S</text><text x="340" y="26" text-anchor="middle" font-size="15" font-weight="700">H3 · contained</text><text x="340" y="176" text-anchor="middle" font-size="12.5" fill="var(--text,#666)">S inside L</text><text x="476" y="26" text-anchor="middle" font-size="15" font-weight="700">H4 · ability moves</text><text x="476" y="176" text-anchor="middle" font-size="12.5" fill="var(--text,#666)">L's skill → S ?</text><text x="612" y="26" text-anchor="middle" font-size="15" font-weight="700">H5 · chains</text><text x="612" y="176" text-anchor="middle" font-size="12.5" fill="var(--text,#666)">chain = direct ?</text><text x="200" y="78" text-anchor="middle" font-size="15" font-weight="700">F</text><text x="470" y="64" text-anchor="middle" font-size="15" font-weight="700">?</text><text x="612" y="56" text-anchor="middle" font-size="12">direct</text></g>
-</svg>
+</svg></div>
 <figcaption><b>Figure 2.</b> One sketch per hypothesis. Orange is the small model, blue the large one, grey a tiny one. H1 to H3 are about representations. H4 asks whether the map can move an ability the small model lacks (the star). H5 asks whether a chain of maps equals a direct map.</figcaption>
 </figure>
 
@@ -359,14 +397,14 @@ and whether a sparse weight edit found in $L$ can be carried into $S$.
 
 | Claim | Result | Evidence |
 |---|---|---|
-| H1, H2: a map exists | Yes, for representations | R² 0.64–0.73 held out; token identity alone gives 0.35–0.59 (§4.2) |
-| H3: containment | For reasoning, not for facts | Solved MATH problems nest tiny ⊂ small ⊂ large; NQ facts do not (§5.2) |
-| H4: ability transfer | No | MATH −0.9 points [−7.3, +5.5]; 0 of 9 "absent" problems fixed (§5.1) |
-| H5: composition | Yes for prediction, weaker for behaviour | R² keeps 95% along a 3-step chain; fact swap keeps 53–78% (§4.4) |
-| Directions carry | Yes | Loop rate 21% → 10% with $L$'s mapped direction; cosine 0.985 (§5.3) |
-| Facts carry | Partly | 56–82% of the own-state ceiling; half of it from subject tokens alone (§5.4) |
-| Blocks carry | No | Transplanted block is worse than deletion (§6.2) |
-| Weight edits carry | Half | The direction does; the trigger neurons do not, R² 0.05 (§6.4) |
+| H1, H2: a map exists | Yes, for representations | R² 0.64–0.73 held out; the large model's input embeddings alone give 0.35–0.59 (§4.2) |
+| H3: containment | Mostly, in behaviour | Large solves 82% of small's MATH problems and 62% of its NQ answers; its overall accuracy is 42% and 12% (§5.2) |
+| H4: ability transfer | No | MATH −0.9 points [−7.3, +5.5]; 0 of 9 "absent" MATH problems solved (§5.1) |
+| H5: composition | Yes for prediction; unclear for behaviour | R² keeps 95% along a 3-step chain; fact swap keeps 53–78%, not significant at n = 86 (§4.4) |
+| A steering direction transfers | No | Through an independent map: cosine 0.82, within the random-relabelling range; loops 18.5% against 21% (§5.3) |
+| Facts transfer | Partly | 56–82% of the own-state ceiling; subject tokens alone give 26–62% (§5.4) |
+| Blocks transfer | No | A transplanted block is worse than deletion (§6.2) |
+| Weight edits transfer | Only when dense | Trigger in 8 neurons: no (R² 0.05). Trigger in 574 neurons, gating the small model's own direction: loops 21% to 10%; unselective controls 21.5–32% (§6.4) |
 
 ## 2. Related work
 
@@ -384,8 +422,7 @@ widths. Model stitching <span class="cite" data-ref="Bansal, Y., Nakkiran, P., &
 trained layer; our block transplant (§6.2) is a training-free stitch of a single block.
 
 Closest to our behaviour experiment, Oozeer et al. <span class="cite" data-ref="Oozeer, N., et al. (2025). Activation Space Interventions Can Be Transferred Between Large Language Models. arXiv:2503.04429."><a href="#ref-oozeer">[6]</a></span> transfer steering vectors between LLMs with learned
-mappings. Our loop-direction result (§5.3) agrees with theirs and adds a comparison against the small
-model's own direction.
+mappings. Our loop-direction result (§5.3) differs from theirs. Through a map fitted on unrelated text, the mapped direction does not reduce loops. We also compare it with the small model's own direction and with random relabellings of the same texts.
 
 In pruning, SliceGPT <span class="cite" data-ref="Ashkboos, S., et al. (2024). SliceGPT: Compress Large Language Models by Deleting Rows and Columns. ICLR 2024. arXiv:2401.15024."><a href="#ref-slicegpt">[10]</a></span> shrinks a model's residual width by deleting rows and columns of its
 weight matrices. §4.3 asks the reverse question of two independently trained models: does the small one
@@ -396,7 +433,7 @@ In concurrent work, Cheng et al. <span class="cite" data-ref="Cheng, V., Liu, J.
 and add token-identity controls to it.
 </div>
 
-## 3. Setup
+## 3. Experimental setup
 
 <div class="wm-tech" markdown="1">
 Every experiment shares the same four ingredients: a set of models, a way to line up their tokens, a
@@ -412,11 +449,14 @@ experiments add their own tasks and controls where they are reported.
 | Small $S$ | Qwen2.5-0.5B-Instruct | 24 | 896 | 4864 |
 | Small | SmolLM2-360M | 32 | 960 | 2560 |
 | Tiny | SmolLM2-135M | 30 | 576 | 1536 |
-| Small, other family | Gemma-3-270M | 18 | 640 | 2048 |
+| Small, other family | Gemma-3-270M (base) | 18 | 640 | 2048 |
+| Small, §4.4 only | Pythia-160M | 12 | 768 | 3072 |
 
 <div class="wm-tech" markdown="1">
-The width $d$ is the number of values the model carries per token between blocks (the residual stream).
-The two Qwen models share a tokenizer. SmolLM2 and Gemma use different ones.
+The width $d$ is the number of values the model transfers per token between blocks (the residual stream).
+The two Qwen models share a tokenizer; the others use different ones. Unless stated otherwise, $S$ is
+Qwen2.5-0.5B-Instruct and $L$ is Qwen2.5-1.5B-Instruct, written Qwen-0.5B and Qwen-1.5B below. In §5.3 and §6.3 to
+§6.4 the small model is SmolLM2-135M, and each of those sections says so.
 </div>
 
 <div class="wm-detail" markdown="1">
@@ -448,8 +488,8 @@ The experiments were sized to run in about 15 minutes each.
 Two models can only be compared where both have read the same text. For each token we record the
 character offset where it ends, and keep positions where both tokenizers end a token at the same
 character (Figure 3). We sample up to 32 such positions per text and cap the total at 12,000. Position 0 is
-excluded, because models park very large activations there <span class="cite" data-ref="Xiao, G., et al. (2024). Efficient Streaming Language Models with Attention Sinks. ICLR 2024. arXiv:2309.17453."><a href="#ref-sinks">[12]</a></span> <span class="cite" data-ref="Sun, M., et al. (2024). Massive Activations in Large Language Models. COLM 2024. arXiv:2402.17762."><a href="#ref-massive">[13]</a></span>: in Qwen-0.5B the first
-token's state has norm 1,556 against about 15 for the rest. Rows with norm above five times the median
+excluded, because models place very large activations there <span class="cite" data-ref="Xiao, G., et al. (2024). Efficient Streaming Language Models with Attention Sinks. ICLR 2024. arXiv:2309.17453."><a href="#ref-sinks">[12]</a></span> <span class="cite" data-ref="Sun, M., et al. (2024). Massive Activations in Large Language Models. COLM 2024. arXiv:2402.17762."><a href="#ref-massive">[13]</a></span>: in Qwen-0.5B the first
+token's state has norm 1,556 against about 15 for the rest. States whose norm exceeds five times the median state norm
 are dropped for the same reason.
 </div>
 
@@ -479,7 +519,7 @@ each of 24 blocks, each of shape tokens × 896. The first four of 896 values per
 | `␣apples` | −0.004, 0.012, −0.005, 0.005 | 0.42 | 0.08, 0.12, −0.01, 0.56 | 15.1 |
 | `.` | −0.016, 0.005, −0.023, −0.000 | 0.53 | 0.08, 0.36, 0.57, 0.61 | 14.6 |
 
-The individual coordinates carry no labels. Meaning is spread over many coordinates, which is why two
+The individual coordinates transfer no labels. Meaning is spread over many coordinates, which is why two
 models cannot be compared coordinate by coordinate and a fitted map is needed. Qwen-1.5B describes the
 same six tokens with rows of 1,536 values; at its layer 10 the first token's norm is 11,637.
 
@@ -522,7 +562,7 @@ applied to every token.
 
 Two properties of a linear map are used later. First, a difference between two states maps without the
 offset, since $(x_1 W + b) - (x_2 W + b) = (x_1 - x_2)W$. A *direction*, such as the difference between
-the mean states of two groups of tokens, is therefore carried by a single matrix product (§5.1, §5.3).
+the mean states of two groups of tokens, is therefore transferred by a single matrix product (§5.1, §5.3).
 Second, maps compose by multiplication: applying $W_{12}$ and then $W_{23}$ is the single map
 $W_{12} W_{23}$ (§4.4).
 
@@ -556,8 +596,9 @@ The top-left entry is row 1 of $X$ times column 1 of $W$: $1(0.5) + 0(0) + 2(0.5
 about 1.38 million entries and is solved in one call.
 
 **Details of the fit.** $\lambda$ is $\lambda_{\text{rel}}$ times the mean feature variance times $n$,
-with $\lambda_{\text{rel}} \in \{10^{-3}, 10^{-2}, 10^{-1}, 1\}$ (or $10^{-4}$ to $10^{-1}$ in the earlier
-scripts), chosen on a text-level 80/20 split of the training texts and refitted on all of them.
+with $\lambda_{\text{rel}}$ taken from a grid of four values between $10^{-4}$ and $1$. The controls of §4.2 and the
+chains of §4.4 choose $\lambda$ on an inner split of the training texts. The library fits used elsewhere (§4.1, the five-model comparison, the first map of §5.3 and the map of §6.4) choose it on the same held-out fifth that is reported,
+which is slightly optimistic with a four-value grid.
 Computation is float64 on CPU.
 
 **Rotation map.** With centred $X$, $Y$ and the singular value decomposition $X^\top Y = U \Sigma V^\top$,
@@ -579,10 +620,10 @@ $$R^2 = 1 - \frac{\sum_t \lVert y_t - \hat{y}_t \rVert^2}{\sum_t \lVert y_t - \b
 Neighbouring tokens in one text have near-identical states, so we split by text. Our first
 measurement gave 0.85. Most of that excess came from chat-template tokens, which every text shares and
 both models encode alike; on answer text with whole texts held out the figure is 0.66. All numbers
-below use the strict version.
+below use answer text only, with whole texts held out.
 
-Layers are paired by linear CKA <span class="cite" data-ref="Kornblith, S., Norouzi, M., Lee, H., &amp; Hinton, G. (2019). Similarity of Neural Network Representations Revisited. ICML 2019. arXiv:1905.00414."><a href="#ref-cka">[8]</a></span>, which for one-dimensional data reduces to squared correlation.
-Matches come out in depth order (for example Qwen-0.5B layer 10 ↔ Qwen-1.5B layer 13).
+In §4.1, §5.1, §5.3 and the five-model comparison, layers are paired by linear CKA <span class="cite" data-ref="Kornblith, S., Norouzi, M., Lee, H., &amp; Hinton, G. (2019). Similarity of Neural Network Representations Revisited. ICML 2019. arXiv:1905.00414."><a href="#ref-cka">[8]</a></span>, which for one-dimensional data reduces to squared correlation.
+Matches roughly follow depth order (for example Qwen-0.5B layer 10 ↔ Qwen-1.5B layer 13).
 </div>
 
 <div class="wm-detail" markdown="1">
@@ -631,7 +672,7 @@ same quality (SmolLM2-360M from Qwen-1.5B, text-level holdout):
 
 <div class="wm-tech" markdown="1">
 We first establish how well the map predicts one model's states from another's, and then ask how much of
-that is explained by the two models simply receiving the same token. The remaining subsections test the
+that is explained by the two models receiving the same token. The remaining subsections test the
 map's form, and whether it holds across model families and along chains of models.
 </div>
 
@@ -639,12 +680,13 @@ map's form, and whether it holds across model families and along chains of model
 
 <div class="wm-tech" markdown="1">
 Predicting $S$'s mid-layer state from $L$ gives held-out R² of 0.64–0.67 for Qwen-0.5B and 0.66–0.73 for
-SmolLM2-135M. The reverse direction is lower (0.54–0.60). A map fitted on shuffled pairs scores −0.15.
+SmolLM2-135M. The reverse direction is lower: 0.60 to 0.63 for Qwen-0.5B and 0.54 to 0.57 for SmolLM2-135M, depending on the
+token sample. A map fitted on shuffled pairs scores −0.15.
 The map works across families: SmolLM2-360M from Qwen-1.5B reaches 0.66–0.68.
 </div>
 
 <div class="wm-detail" markdown="1">
-**Full numbers** (answer texts, text-level holdout, 15,000 tokens):
+**Full numbers** (answer texts, text-level holdout, 6,193 tokens of which 1,302 are held out):
 
 | Pair | $R^2$ $L \to S$ | $R^2$ $S \to L$ | Shuffled pairs | $S$ layer $\ell - 1 \to \ell$ |
 |---|---|---|---|---|
@@ -680,12 +722,16 @@ shows how the map's $R^2$ divides between these sources.
 </figure>
 
 <div class="wm-tech" markdown="1">
-With ridge, token identity explains 0.35–0.59 and the trained model adds 0.13–0.30. The untrained copy
-scores below the plain embedding, so random layers only blur the token signal. The rotation map fits
-less overall (0.53–0.56) but gives less credit to token identity (0.19–0.39), so its shared part is
-slightly larger (0.18–0.37). Under either map, token identity is 34–82% of the headline number.
+With ridge, the embedding-only map explains 0.35–0.59 and the trained model adds 0.13–0.29. $L$'s
+embedding is a learned table, so it also encodes which tokens are similar to each other; it is a generous
+version of "token identity". The embedding of the untrained copy, which transfers identity and nothing
+learned, still explains 0.28–0.49, and no later layer of the untrained copy does better than its embedding.
+The rotation map fits less overall (0.53–0.56) but credits the embedding less (0.19–0.39), so its shared
+part is slightly larger (0.18–0.37). The embedding-only share of the headline number is 54–82% under
+ridge and 34–69% under the rotation map.
 
-Figure 6 shows why this matters. It is an idealised split of a state's variance into three
+Figure 6 shows that the same headline $R^2$ can arise from different mixes of token identity and shared
+context. It is an idealised split of a state's variance into three
 parts; it is not fitted to data. A perfect linear map explains the first two parts, and an
 embedding-only map explains the first.
 </div>
@@ -733,18 +779,18 @@ neighbouring token identities. The share that reflects shared processing of cont
 smaller than the blue segment.
 </div>
 
-### 4.3 Linearity and pruning
+### 4.3 Nonlinear maps, coordinate subsets and embedding tables
 
 <div class="wm-tech" markdown="1">
-**The map is linear.** Adding 4,096 random Fourier features to the input lowers held-out R² from 0.638
+**A nonlinear map does not help at this data size.** Adding 4,096 random Fourier features to the input lowers held-out R² from 0.638
 to 0.605.
 
-**$S$ looks like a slice of $L$.** Keeping 896 of $L$'s 1,536 coordinates, chosen by importance in the
+**A subset of $L$'s coordinates predicts $S$ as well as all of them.** Keeping 896 of $L$'s 1,536 coordinates, chosen by importance in the
 fitted map, predicts $S$ as well as all of them (0.641 vs 0.638). A random 896 give 0.577. Rotating to
 the top 896 principal components first does slightly worse (0.626). This is coordinate selection on
 activations, not pruning: Qwen-0.5B was not produced by slicing Qwen-1.5B as SliceGPT <span class="cite" data-ref="Ashkboos, S., et al. (2024). SliceGPT: Compress Large Language Models by Deleting Rows and Columns. ICLR 2024. arXiv:2401.15024."><a href="#ref-slicegpt">[10]</a></span> would.
 It does suggest that individual residual coordinates are not interchangeable, consistent with a few
-coordinates carrying outsized values <span class="cite" data-ref="Sun, M., et al. (2024). Massive Activations in Large Language Models. COLM 2024. arXiv:2402.17762."><a href="#ref-massive">[13]</a></span>.
+coordinates transferring outsized values <span class="cite" data-ref="Sun, M., et al. (2024). Massive Activations in Large Language Models. COLM 2024. arXiv:2402.17762."><a href="#ref-massive">[13]</a></span>.
 
 **A weights-only map is weak.** Fitting a map between the two models' embedding tables, with no forward
 passes, gives R² 0.31 (Qwen → Qwen) and 0.42 (Qwen → SmolLM2-360M, shared token strings).
@@ -771,7 +817,7 @@ the largest weight in the full map, computed on training data:
 | 448 | 0.620 / 0.625 | 0.584 / 0.607 | | |
 | 224 | 0.557 / 0.563 | 0.530 / 0.560 | | |
 
-Half of $L$'s coordinates keep about 96% of the map's quality. The principal-component baseline is
+896 of $L$'s 1,536 coordinates match the full map, and 448 keep 96–97% of its quality. The principal-component baseline is
 unsupervised while selection uses the target, so the safe statement is that selection reaches the
 optimum, not that axes beat rotations.
 
@@ -785,7 +831,7 @@ optimum, not that axes beat rotations.
 The models agree about half as well in their raw input tables as after computation.
 </div>
 
-### 4.4 Atlas and chains
+### 4.4 Five small models and composed maps
 
 <div class="wm-tech" markdown="1">
 To see whether the map's quality depends on the small model, we fitted it for five small models from four
@@ -805,7 +851,7 @@ product and compare with a map fitted directly (Figure 8).
 <figure class="wm">
 <div class="wm-ctrl"><label>Measure</label><span class="wm-seg" id="wm-chain-seg"></span></div>
 <div id="wm-chain"></div>
-<figcaption><b>Figure 8.</b> Direct maps compared with composed step maps. <b>Prediction:</b> composed maps keep about 95% of the direct map's R². If each step's loss were independent, the result would be the product of the step scores (grey), which is far lower; the steps mostly lose the same information. <b>Behaviour:</b> in the fact-swap test of §5.4, the composed map keeps only 53% (ridge) or 78% (rotation) of the direct map's transfers. Bars show Wilson 95% intervals, n = 86. <span class="small-note">scripts/atlas_recursion.py (one seed); scripts/fact_swap.py.</span></figcaption>
+<figcaption><b>Figure 8.</b> Direct maps compared with composed step maps. <b>Prediction:</b> composed maps keep about 95% of the direct map's R². The grey bars show the product of the step scores for scale. It is not a prediction of the composed score. <b>Behaviour:</b> in the fact-swap test of §5.4, the composed map keeps only 53% (ridge) or 78% (rotation) of the direct map's transfers. Bars show Wilson 95% intervals, n = 86. <span class="small-note">scripts/atlas_recursion.py (one seed); scripts/fact_swap.py.</span></figcaption>
 </figure>
 
 <div class="wm-detail" markdown="1">
@@ -838,33 +884,32 @@ training and 900 test tokens.
 | 0.5B → 360M | 0.647 | | 0.5B → 135M | 0.657 | 0.649 | 0.988 | 0.47 |
 | 360M → 135M | 0.730 | | 1.5B → 135M | 0.659 | 0.629 | 0.955 | 0.30 |
 
-Composition of linear maps is a matrix product, $x W_{12} W_{23}$. What each step discards is mostly
-detail the next, smaller model does not represent, so it cannot be discarded twice.
+Composition of linear maps is a matrix product, $x W_{12} W_{23}$. The product of the step scores is listed for scale. It is not what independent errors would predict for a
+composed linear map, so we draw no conclusion from the gap.
 
-**Composition in behaviour.** In the fact swap (§5.4) from Qwen-1.5B to SmolLM2-135M, the direct ridge
-map transfers 22.1% of 86 facts and the composed three-step map 11.6%; for the rotation map 20.9% and
-16.3%. A map can keep nearly all of the variance and still lose the specific directions a downstream
-computation reads. Rotations lose less under composition, plausibly because a product of rotations is
-still a rotation while a product of ridge maps shrinks at each step.
+**Composition in behaviour.** In the fact swap (§5.4) from Qwen-1.5B to SmolLM2-135M, the direct ridge map transfers 22.1% of 86 facts and the composed three-step map 11.6% (19 against 10 facts,
+p ≈ 0.07); for the rotation map 20.9% and 16.3% (18 against 14, p ≈ 0.43). Neither difference is significant
+at this sample size. A map can keep nearly all of the variance and still lose the specific directions a downstream
+computation reads. 
 </div>
 
-## 5. Ability, behaviour and knowledge
+## 5. Transferring ability, behaviour and facts
 
 <div class="wm-tech" markdown="1">
-With the map in hand, we use it to move things between models, starting with the most ambitious target
-and narrowing from there: task ability, then a single behaviour, then individual facts. Between the
-first two we look at which problems each model solves, which explains the ability result.
+This section uses the map to transfer task ability, a single behaviour and individual facts, from the broadest
+object to the narrowest. Between the first two, §5.2 compares which problems each model solves.
 </div>
 
-### 5.1 Ability does not transfer
+### 5.1 Steering towards the large model's solved problems
 
 <div class="wm-tech" markdown="1">
 Qwen-1.5B solves 38.7% of 150 held-out MATH problems and Qwen-0.5B 20.7%. Of the problems only $L$
 solves, 62% are **blocked** ($S$ solves them in at least one of eight sampled attempts) and the rest are
 **absent** ($S$ never does).
 
-We computed $L$'s direction for "solved minus failed", mapped it into $S$, and steered $S$ with it
-during generation. We also tried writing $L$'s mapped states directly into $S$.
+We computed a direction in $L$ for "solved minus failed": the mean answer-token state on $L$'s correct
+answers minus that on $S$'s wrong answers to the same problems. We mapped it into $S$ and steered $S$ with
+it during generation. We also tried writing $L$'s mapped states directly into $S$.
 </div>
 
 | Edit applied to Qwen-0.5B | MATH (n = 110) | Change [95% CI] | NQ (n = 300) |
@@ -876,8 +921,10 @@ during generation. We also tried writing $L$'s mapped states directly into $S$.
 | $L$ itself | 38.2% | +12.7 | 12.3% |
 
 <div class="wm-tech" markdown="1">
-Nothing improved, and none of the nine absent problems in the evaluation set was solved by any edit.
-$L$'s mapped direction has cosine 0.85 with $S$'s own, so the map returns something $S$ already has.
+Nothing improved. Of the 12 absent MATH problems, 9 fall in the evaluation set, and no edit solved any of
+them. With 9 problems this test has little power: zero successes is compatible with a true rate of up to
+about 30%.
+$L$'s mapped direction has cosine 0.85 with $S$'s own. The map was fitted on texts that include the positive examples, so this cosine is not evidence of a shared direction (§5.3).
 </div>
 
 <div class="wm-detail" markdown="1">
@@ -905,22 +952,23 @@ The NQ figure is an upper bound, because a short answer can be hit by chance in 
 
 **Directions.** From the training problems only $L$ solves (21 MATH, 25 NQ) we form a positive text
 (prompt plus $L$'s correct answer) and a negative text (prompt plus $S$'s wrong answer), average states
-over the answer tokens and then over problems, and subtract. $d_S$ encodes the texts with $S$;
-$d_{L \to S}$ encodes the same texts with $L$ and maps the difference. Because the texts are identical,
-any advantage of $d_{L \to S}$ must come from $L$'s representation. Cosine between the two: 0.85 (MATH)
-and 0.73–0.75 (NQ). At layer 10, $\lVert d_S \rVert$ is 0.55 (MATH) against a median state norm of about
+over the answer tokens and then over problems, and subtract. $u_S$ encodes the texts with $S$;
+$u_{L \to S}$ encodes the same texts with $L$ and maps the difference. Because the texts are identical,
+any advantage of $u_{L \to S}$ must come from $L$'s representation. Cosine between the two: 0.85 (MATH)
+and 0.73–0.75 (NQ). At layer 10, $\lVert u_S \rVert$ is 0.55 (MATH) against a median state norm of about
 15.
 
-**Edits.** All are applied at one block's output in $S$:
+**Edits.** All are applied at one block's output in $S$. Here $\alpha$ is the steering strength, $\hat{u} = u / \lVert u \rVert$,
+and $\beta$ is a mixing weight:
 
 | Condition | Edit |
 |---|---|
-| $S$'s own direction | add $c \lVert d_S \rVert \hat{d}_S$ at every position |
-| $L$'s direction, mapped | add $c \lVert d_S \rVert \hat{d}_{L \to S}$, the same norm |
+| $S$'s own direction | add $\alpha \lVert u_S \rVert \hat{u}_S$ at every position |
+| $L$'s direction, mapped | add $\alpha \lVert u_S \rVert \hat{u}_{L \to S}$, the same norm |
 | Random | a random direction of the same norm |
 | States written in | $h \leftarrow (1 - \beta) h + \beta\,\text{Map}(h_L)$ at prompt positions; needs $L$ at inference |
 
-Grid: layer in {10, 14}, $c$ in {1, 2, 4}, $\beta$ in {0.5, 1}. Settings are chosen on a tuning slice of
+Grid: layer in {10, 14}, $\alpha$ in {1, 2, 4}, $\beta$ in {0.5, 1}. Settings are chosen on a tuning slice of
 the test split (40 MATH, 100 NQ problems) and reported on the remainder (110 and 300). Intervals are a
 paired bootstrap over problems, 5,000 resamples.
 
@@ -944,11 +992,11 @@ paired bootstrap over problems, 5,000 resamples.
 | $S$ already correct | 23 | 91.3% | 87.0% | 87.0% | 43.5% | 69.6% |
 
 $S$'s own direction does more damage than $L$'s mapped one, but the two were selected at different
-strengths (4 and 2), so this reflects strength more than direction. Writing $L$'s mapped states over
-$S$'s prompt states at $\beta = 1$ leaves $S$ solving problems at its usual rate, which shows the mapped
-states are usable by $S$'s later layers, and also that they add nothing.
+strengths (4 and 2), so this reflects strength more than direction. Writing $L$'s mapped states over $S$'s prompt states at the selected setting (layer 14, $\beta = 0.5$) leaves
+$S$ solving problems at its usual rate. The mapped states are usable by $S$'s later layers, and they add
+nothing.
 
-An earlier grid scaled edits to 25–50% of the state norm, 7 to 14 times $\lVert d_S \rVert$. It collapsed
+An earlier grid scaled edits to 25–50% of the state norm, 7 to 14 times $\lVert u_S \rVert$. It collapsed
 MATH accuracy to 2.5–5% and was discarded.
 </div>
 
@@ -963,12 +1011,18 @@ prompts and compared the sets of solved problems (Figure 9).
 <figure class="wm">
 <div class="wm-ctrl"><label>Task</label><span class="wm-seg" id="wm-venn-seg"></span></div>
 <div id="wm-venn"></div>
-<figcaption><b>Figure 9.</b> Held-out problems each model answers correctly (greedy, one attempt). Circle areas and pairwise overlaps are to scale; the three-way region is approximate. On MATH the sets nest: four of tiny's five problems are solved by all three models, and large covers 28 of small's 34. On Natural Questions they do not: each model knows facts the others miss. MATH uses a lenient grader for all three models (boxed answer, else the last number), because the tiny model never writes <code>\boxed{}</code>; strict grading gives small 31 and large 58. Tiny is SmolLM2-135M-Instruct. <span class="small-note">scripts/tiny_venn.py.</span></figcaption>
+<figcaption><b>Figure 9.</b> Held-out problems each model answers correctly (greedy, one attempt). Circle areas and pairwise overlaps are to scale; the three-way region is approximate. On MATH, four of tiny's five problems are solved by all three models, and large covers 28 of small's 34. On Natural Questions large covers 25 of small's 40, and each model also answers questions the others miss. MATH uses a lenient grader for all three models (boxed answer, else the last number), because the tiny model never writes <code>\boxed{}</code>; strict grading gives small 31 and large 58. Tiny is SmolLM2-135M-Instruct. <span class="small-note">scripts/tiny_venn.py.</span></figcaption>
 </figure>
 
 <div class="wm-tech" markdown="1">
-Reasoning ability is ordered like a ladder. Memorised facts are scattered. This fits §5.1: an edit can
-at most make a blocked problem reliable; it does not add a rung.
+On MATH the large model solves 28 of the 34 problems the small model solves (82%), and four of the tiny
+model's five. On Natural Questions it answers 25 of the small model's 40 (62%), and each model also
+answers questions the others miss. Both overlaps are well above the large model's overall accuracy on the
+task, 42% on MATH and 12% on Natural Questions, so on both tasks the models largely succeed on the same
+items. The overlap is closer to complete on MATH. With five tiny-model problems and substring grading on
+Natural Questions, the data do not establish a difference in kind between reasoning and recall. For §5.1
+the relevant point is narrower: most of what the small model solves, the large model solves too, so the
+useful direction of transfer is from large to small.
 </div>
 
 <div class="wm-detail" markdown="1">
@@ -996,80 +1050,122 @@ the output, and is applied to all three models.
 
 **Caveats.** The one tiny-only MATH problem has a small-integer answer and may be a lucky last number.
 NQ grading is a substring match on short answers, so some single-model hits are chance. With those
-allowances the contrast still holds: 80% of tiny's MATH problems are solved by every model, against 38%
-of its NQ facts.
+allowances, 80% of tiny's MATH problems and 38% of its NQ facts are solved by every model; the first
+figure rests on five problems.
 </div>
 
-### 5.3 A behaviour direction transfers
+### 5.3 Transferring a loop direction
 
 <div class="wm-tech" markdown="1">
-SmolLM2-135M often falls into repetition loops on GSM8K. Qwen-1.5B does not. We built the loop direction
-$d = \text{mean}(h \mid \text{looping}) - \text{mean}(h \mid \text{productive})$ twice, from $S$'s own
+Here $S$ is SmolLM2-135M and $L$ is Qwen-1.5B. $S$ falls into repetition loops on 21% of held-out GSM8K
+prompts. $L$ loops on none of them. We built the loop direction
+$u = \text{mean}(h \mid \text{looping}) - \text{mean}(h \mid \text{productive})$ twice, from $S$'s own
 states and from $L$'s states mapped into $S$, and steered $S$ against each at layer 18:
-$h \leftarrow h - s \lVert d_S \rVert \hat{d}$ with $s = 2$, chosen on a separate tuning slice. Figure 10 shows the resulting loop rates.
+$h \leftarrow h - \alpha \lVert u_S \rVert \hat{u}$, where $u_S$ is $S$'s own loop direction, $\hat{u} = u / \lVert u \rVert$ and $\alpha$ is the strength.
+
+How the map is fitted decides the result. In the first version of this experiment the map was fitted on
+$S$'s own outputs, the same texts that define the two groups. A map fitted to reproduce $S$'s states on
+those texts returns group differences close to $S$'s own by construction. The mapped direction had cosine
+0.985 with $S$'s own. Random relabellings of the same texts, with the same group sizes, reached 0.92 on
+average. We therefore refitted the map on unrelated text, and added a map that reads only $L$'s input
+embeddings. Figure 10 shows the loop rate for each direction.
 </div>
 
 <figure class="wm">
 <div id="wm-loops"></div>
-<figcaption><b>Figure 10.</b> Loop rate on 200 held-out GSM8K problems, with Wilson 95% intervals. $L$'s mapped direction cuts loops (z = 3.04, p = 0.002 against no edit) and is not distinguishable from $S$'s own direction (p = 0.20). The two directions have cosine 0.985. A random direction of the same size makes loops worse. Accuracy stays near 2% in every condition: loops are a symptom, not the cause of failure. <span class="small-note">scripts/loop_diagnostic.py, scripts/loop_stats.py.</span></figcaption>
+<figcaption><b>Figure 10.</b> Loop rate on 200 held-out GSM8K prompts after steering $S$ against each direction at layer 18 with strength 2, with Wilson 95% intervals. $S$'s own direction removes most loops. $L$'s direction does so only through the map fitted on the looping texts; through a map fitted on unrelated text the loop rate is not distinguishable from no edit (z = 0.63, p = 0.53). A direction built from $L$'s input embeddings alone and a random direction do not help. Accuracy stays between 1% and 3% in every condition. <span class="small-note">scripts/loop_controls.py.</span></figcaption>
 </figure>
 
+<div class="wm-tech" markdown="1">
+Through the independent map, the cosine with $S$'s own direction is 0.82. Random relabellings give 0.70 on
+average, with a range of 0.51 to 0.85, so this is not evidence of loop-specific content. Steering with the
+mapped direction does not work. The
+loop rate is 18.5% against 21% unedited, and no other strength does better. The large model's loop
+direction therefore does not transfer as a working steering vector, and the reduction to 10% that the
+first version reported was produced by the choice of fitting texts.
+
+Steering is fragile even inside $S$. Its own direction cuts loops to 5% at strength 2, has no effect at
+strength 1, and breaks the output at strengths 3 and 4. At strength 2 its coherence cost is already above
+the limit applied to weight edits in §6.4.
+</div>
+
 <div class="wm-detail" markdown="1">
-**Protocol.**
+**Protocol.** SmolLM2-135M answers 400 GSM8K training prompts greedily, with 256 new tokens. A detector
+slides 16-token windows over the output and marks it as looping if a suffix of at least 64 tokens is at
+least 80% repeats. It labels 95 outputs looping and 305 productive. The loop direction is the mean state
+over loop regions minus the mean state over productive completions, at block 18 of $S$ and block 10 of
+$L$. $S$ is steered on 200 held-out GSM8K test prompts.
 
-1. SmolLM2-135M answers 400 GSM8K training prompts greedily (256 new tokens). A detector slides
-   16-token windows over the output and marks it as looping if a suffix of at least 64 tokens is at
-   least 80% repeats. It labels 95 outputs looping and 305 productive.
-2. The loop direction is the mean state over loop regions minus the mean state over productive
-   completions, from the same texts encoded two ways: by $S$, and by $L$ followed by the map. Layers
-   are paired S12 ↔ L6 and S18 ↔ L10. The map's held-out $R^2$ on these texts is 0.84 and 0.77, which
-   is inflated by repeated prompt and loop tokens; the shuffled control is −0.07.
-3. $S$ is steered against the direction. Grid: layer in {12, 18}, strength in {1, 2, 4} on 60 tuning
-   prompts. Evaluation: 200 GSM8K test prompts.
+**Maps.** Three ridge maps into block 18 of $S$: from block 10 of $L$, fitted on the 400 outputs of $S$
+(the original map, held-out $R^2$ 0.77); from block 10 of $L$, fitted on 175 unrelated texts, which are
+Qwen-1.5B's answers to MATH and NQ prompts ($R^2$ 0.65); and from $L$'s input embeddings, fitted on the
+same unrelated texts ($R^2$ 0.47).
 
-**Selection of the setting.** On the tuning grid only layer 18 at strength 2 removes loops ($S$'s own
-direction 1.7%, $L$'s mapped 8.3%, against 23.3% unedited). Strength 1 has no effect and strength 4
-degrades the output (53–55% loops). The script's original rule required early coherence within 15% of
-the unedited model, which excluded strength 2 and selected strength 1; that setting did nothing on test
-(24%, 24%, random 39.5%, unedited 21%). The comparison reported here fixes layer 18 and strength 2 for
-every method. The setting comes from the tuning grid, not the test set, but it was chosen after seeing
-that the first rule failed.
+**Direction agreement.** Cosine with $S$'s own direction, for the loop direction and for 20 random
+relabellings of the same texts:
 
-**Held-out results** (200 prompts, layer 18, strength 2):
+| Map | Loop direction | Random split, mean (range) |
+|---|---|---|
+| Original, fitted on the looping texts | 0.985 | 0.92 (0.86–0.97) |
+| Independent | 0.82 | 0.70 (0.51–0.85) |
+| Embedding only, independent | 0.64 | 0.49 (0.22–0.76) |
 
-| Condition | Loop rate [95% CI] | Accuracy | Early NLL (Qwen-1.5B, first 48 tokens) |
-|---|---|---|---|
-| None | 21.0% [15.9, 27.2] | 2.0% | 1.44 |
-| $S$'s own direction | 6.5% [3.8, 10.8] | 1.5% | 1.83 |
-| $L$'s direction, mapped | 10.0% [6.6, 14.9] | 2.5% | 1.71 |
-| Random direction | 37.0% [30.6, 43.9] | 2.0% | 1.46 |
+A random split has cosine 0.04 with the true loop direction on average. The map therefore transfers
+arbitrary group differences almost as well as the loop direction, and a high cosine through a map fitted
+on the same texts says little about looping.
 
-Early NLL is the average negative log-likelihood Qwen-1.5B assigns to the first 48 generated tokens, a
-proxy for coherence. Full-text likelihood would reward loops, so only the start is scored.
+**Held-out results** (200 prompts, layer 18):
+
+| Direction | Strength | Loop rate [95% CI] | Accuracy | Early NLL |
+|---|---|---|---|---|
+| None | | 21.0% [15.9, 27.2] | 2.0% | 1.44 |
+| $S$'s own | 1 | 23.0% [17.7, 29.3] | 2.0% | 1.43 |
+| $S$'s own | 2 | 5.0% [2.7, 9.0] | 2.5% | 1.85 |
+| $S$'s own | 3 | 19.0% [14.2, 25.0] | 3.0% | 2.60 |
+| $S$'s own | 4 | 58.5% [51.6, 65.1] | 1.0% | 3.07 |
+| $L$'s, original map | 2 | 11.0% [7.4, 16.1] | 3.0% | 1.70 |
+| $L$'s, independent map | 1 | 28.0% [22.2, 34.6] | 2.0% | 1.35 |
+| $L$'s, independent map | 2 | 18.5% [13.7, 24.5] | 3.0% | 1.57 |
+| $L$'s, independent map | 3 | 31.5% [25.5, 38.2] | 2.0% | 2.25 |
+| $L$'s, independent map | 4 | 60.5% [53.6, 67.0] | 0.0% | 2.94 |
+| $L$'s input embeddings only, independent map | 2 | 26.5% [20.9, 33.0] | 2.0% | 1.51 |
+| Random | 2 | 23.5% [18.2, 29.8] | 1.0% | 1.45 |
+
+Early NLL is the average negative log-likelihood that Qwen-1.5B assigns to the first 48 generated tokens,
+a proxy for coherence. Full-text likelihood would reward loops, so only the start is scored. The limit
+used in §6.4 is 1.15 times the unedited value, 1.65 here.
+
+An earlier run of the same comparison gave 6.5% for $S$'s own direction, 10% for the original map and 37%
+for a different random direction. Generation differs slightly between runs, and a random direction is one
+draw.
+
+**The large model.** Qwen-1.5B answered the same 200 prompts. The same detector marked none of its
+outputs as looping, and 25% of its answers were correct.
 
 **Statistics.** The Wilson interval for a rate $\hat{p}$ from $n$ trials with $z = 1.96$ is
 
 $$\frac{\hat{p} + z^2/2n}{1 + z^2/n} \;\pm\; \frac{z}{1 + z^2/n}\sqrt{\frac{\hat{p}(1-\hat{p})}{n} + \frac{z^2}{4n^2}}$$
 
-For $\hat{p} = 0.21$, $n = 200$: centre 0.2155, half-width 0.0562, interval [0.159, 0.272]. For two
-rates on $n$ problems each, $z = (p_1 - p_2) / \sqrt{2\bar{p}(1 - \bar{p})/n}$ with $\bar{p}$ their mean;
-for 0.21 against 0.10, $\bar{p} = 0.155$, standard error 0.0362, $z = 3.04$, $p = 0.0024$. Every method
-uses the same 200 prompts, so a paired test would be sharper; per-prompt outcomes were not saved and the
-unpaired test is conservative.
+For $\hat{p} = 0.21$ and $n = 200$ the centre is 0.2155 and the half-width 0.0562, giving [0.159, 0.272].
+For two rates on $n$ problems each, $z = (p_1 - p_2) / \sqrt{2\bar{p}(1 - \bar{p})/n}$ with $\bar{p}$ their
+mean. For 0.21 against 0.185 this gives $z = 0.63$ and $p = 0.53$; for 0.21 against 0.11, $z = 2.73$ and
+$p = 0.006$. Every condition uses the same 200 prompts, so a paired test would be sharper; per-prompt
+outcomes were not saved.
 
-**Caveats.** One behaviour, one layer and strength. The direction and the test prompts share a prompt
-template. Twenty versus thirteen looping outputs is within noise, so the data do not separate the two
-directions.
+**Caveats.** One behaviour, one layer. The unrelated texts are fewer and of a different kind than the
+looping texts, so the independent map is a weaker map as well as an independent one ($R^2$ 0.65 against
+0.77). We did not fit a map on other GSM8K outputs of $S$, which would separate the two.
 </div>
 
-### 5.4 Facts transfer partly, and half of it is token identity
+### 5.4 Fact transfer by hidden-state swap
 
 <div class="wm-tech" markdown="1">
 This is the swap test of Cheng et al. <span class="cite" data-ref="Cheng, V., Liu, J., Yau, M., &amp; Ré, C. (2026). Plato&#x27;s Key. Blog post, Hazy Research, Stanford, 25 Nov 2026."><a href="#ref-platoskey">[11]</a></span> on our models, with CounterFact <span class="cite" data-ref="Meng, K., Bau, D., Andonian, A., &amp; Belinkov, Y. (2022). Locating and Editing Factual Associations in GPT. NeurIPS 2022. arXiv:2202.05262."><a href="#ref-rome">[14]</a></span> prompts. Let A be
 a fact that both models answer correctly. The donor's hidden state at the last token of A's subject is
 mapped into the recipient and written over the recipient's state at the last subject token of a
 different fact B, from the same relation but with a different answer. The swap succeeds if the
-recipient then outputs A's answer.
+recipient then outputs A's answer. The donor is the model the state is taken from, and the recipient is the
+model it is written into.
 
 We compare the ridge map and the rotation map against five references. The ceiling is the recipient's
 **own state** for A, written into the prompt for B. The main control, **subject tokens only**, is a ridge
@@ -1089,8 +1185,9 @@ the chance level. Figure 11 shows the results for each pair of models.
 <div class="wm-tech" markdown="1">
 The ridge map transfers 56–82% as many facts as the recipient's own states, close to the 73% reported
 for larger models <span class="cite" data-ref="Cheng, V., Liu, J., Yau, M., &amp; Ré, C. (2026). Plato&#x27;s Key. Blog post, Hazy Research, Stanford, 25 Nov 2026."><a href="#ref-platoskey">[11]</a></span>. The subject-tokens control reaches 26–62% of the ceiling, which is
-between a third and nine tenths of what the map achieves. The map beats the control in every pair, but
-in the small-to-large direction the gap is under three points. A swap at the subject token moves the subject's
+between a third and nine tenths of what the map achieves. The map is ahead of the control in every pair. By an unpaired test the gap is significant at p ≤ 0.05 in three
+of the six pairs (Qwen-1.5B → Qwen-0.5B, Qwen-0.5B → SmolLM2-360M, Qwen-1.5B → Gemma-3-270M), and it is under
+four points in two (Qwen-1.5B → SmolLM2-135M and Qwen-0.5B → Qwen-1.5B). A swap at the subject token moves the subject's
 identity, and much of that identity is available before either model has done any computation.
 </div>
 
@@ -1144,14 +1241,14 @@ $R^2$ on keys is not reported for the rotation map: a few keys have very large n
 preserves them, and the score becomes negative even where swaps succeed.
 </div>
 
-## 6. Weight space
+## 6. Transferring computation: blocks and weight edits
 
 <div class="wm-tech" markdown="1">
 The results so far operate on activations. Weight-space programming changes weights. This section tests
 whether $F$ relates the models' computation.
 </div>
 
-### 6.1 Steering is a bias edit
+### 6.1 Steering as a bias edit
 
 <div class="wm-tech" markdown="1">
 Adding a fixed vector $c$ to the residual stream after a block is the same arithmetic as giving that
@@ -1193,9 +1290,10 @@ block, 100% matches the original block. Figure 12 shows the result for three blo
 
 <div class="wm-tech" markdown="1">
 The strict transplant is worse than deleting the block at every depth (−10%, −283%, −341%). Refitting
-$B$ helps, but a random block does nearly as well, so $B$ is mostly undoing the block. A linear stand-in
-that never touches $L$ beats every version. $A$ captures about 60% of $L$'s input variance, and a
-nonlinear block amplifies the rest. At block 6 the strict transplant's output is *closer* to the true
+$B$ helps, but a random block does nearly as well at blocks 6 and 18, so most of the recovery comes from the refitted
+output map and not from $L$'s block. A linear stand-in
+that never touches $L$ beats every version. $A$ captures about 60% of $L$'s input variance. Whether the failure comes from that loss or from the block
+itself is not separated here (§7.1). At block 6 the strict transplant's output is *closer* to the true
 output than the deleted block's (R² 0.77 vs 0.63) yet its loss is worse: the model is sensitive to
 errors in a few directions that R² weights equally with the rest.
 </div>
@@ -1248,7 +1346,7 @@ block 6, the linear stand-in recovers $(0.5871 - 0.4785) / (0.5871 - 0.4075) =
 reach the linear stand-in, which uses nothing from $L$.
 </div>
 
-### 6.3 The rank-1 edit
+### 6.3 The rank-1 edit as trigger and payload
 
 <div class="wm-tech" markdown="1">
 Barry's edit <span class="cite" data-ref="Barry, N. (2026). Can a Linear Program Do Weight-Space Programming? Blog post, 9 Nov 2026."><a href="#ref-barry">[3]</a></span> changes the MLP output matrix of one block by a rank-1 term:
@@ -1257,9 +1355,9 @@ Barry's edit <span class="cite" data-ref="Barry, N. (2026). Can a Linear Program
 $$\Delta W = \delta\, u v^\top, \qquad \text{so the block adds} \quad \delta\, u\, (v \cdot a)$$
 
 <div class="wm-tech" markdown="1">
-where $a$ is the vector of MLP neuron activations for a token. The scalar $t = v \cdot a$ is a
-**trigger** and $u$ is the **payload**. If $v$ is chosen so that $t \approx -1$ on looping tokens
-and $t \approx 0$ elsewhere, and $u$ is the loop direction, the edit applies the steering push of
+where $a$ is the vector of MLP neuron activations for a token and $\delta$ sets the strength of the edit. The scalar $\tau = v \cdot a$ is a
+**trigger** and $u$ is the **payload**. If $v$ is chosen so that $\tau \approx -1$ on looping tokens
+and $\tau \approx 0$ elsewhere, and $u$ is the loop direction, the edit applies the steering push of
 §5.3, but only on tokens that look like looping. Figure 13 illustrates the difference.
 </div>
 
@@ -1274,9 +1372,10 @@ and $t \approx 0$ elsewhere, and $u$ is the loop direction, the edit applies the
 <div class="wm-tech" markdown="1">
 The trigger comes from a linear program over the model's own neuron activations:
 
-$$\min_v \; \lVert v \rVert_1 + \lambda \sum_t \xi_t \quad \text{s.t.} \quad v \cdot a_t \le -1 + \xi_t \;\; (\text{looping}), \qquad |v \cdot a_t| \le \varepsilon + \xi_t \;\; (\text{productive})$$
+$$\min_v \; \lVert v \rVert_1 + \mu \sum_t \xi_t \quad \text{s.t.} \quad v \cdot a_t \le -1 + \xi_t \;\; (\text{looping}), \qquad |v \cdot a_t| \le \varepsilon + \xi_t \;\; (\text{productive})$$
 
-The $\ell_1$ objective makes $v$ sparse, so the program selects neurons as well as weights. We keep the
+Here $t$ indexes tokens, $\xi_t \ge 0$ is a slack that lets a token violate its constraint at a cost $\mu$, and
+$\varepsilon$ is the tolerance on productive tokens. The $\ell_1$ objective makes $v$ sparse, so the program selects neurons as well as weights. We keep the
 eight neurons with the largest $|v_j| \cdot \text{std}(a_j)$ and re-solve on those. With eight columns
 of a $576 \times 1536$ matrix, the edit changes 4,608 weights.
 </div>
@@ -1284,20 +1383,20 @@ of a $576 \times 1536$ matrix, the edit changes 4,608 weights.
 <div class="wm-detail" markdown="1">
 **Which weights change.** $W_{\text{down}}$ is $576 \times 1536$ in SmolLM2-135M: column $j$ is what
 neuron $j$ writes into the residual stream. $\delta\,u v^\top$ changes only the columns where $v_j \neq
-0$. On a looping token the block's extra output is $\delta\,u\,t \approx -\delta\,u$, which with
-$u = \hat{d}$ and $\delta = s \lVert d_S \rVert$ is the steering push of §5.3.
+0$. On a looping token the block's extra output is $\delta\,u\,\tau \approx -\delta\,u$, which with
+$u = \hat{u}$ and $\delta = \alpha \lVert u_S \rVert$ is the steering push of §5.3.
 
 **A toy program.** Four neurons, three looping and three productive tokens, $\varepsilon = 0.1$,
-$\lambda = 1$:
+$\mu = 1$:
 
-| Token | Activations $a$ | $t = v \cdot a$ | Constraint | Met |
+| Token | Activations $a$ | $\tau = v \cdot a$ | Constraint | Met |
 |---|---|---|---|---|
-| Looping 1 | (2.0, 1.0, 0.5, 1.0) | −1.00 | $t \le -1$ | yes |
-| Looping 2 | (2.5, 1.5, 1.0, 0.0) | −1.25 | $t \le -1$ | yes |
-| Looping 3 | (2.0, 1.0, 0.0, 0.5) | −1.00 | $t \le -1$ | yes |
-| Productive 1 | (0.0, 0.5, 1.0, 0.5) | 0.00 | $\lvert t \rvert \le 0.1$ | yes |
-| Productive 2 | (0.1, 0.0, 0.5, 1.0) | −0.05 | $\lvert t \rvert \le 0.1$ | yes |
-| Productive 3 | (0.0, 0.5, 1.5, 0.0) | 0.00 | $\lvert t \rvert \le 0.1$ | yes |
+| Looping 1 | (2.0, 1.0, 0.5, 1.0) | −1.00 | $\tau \le -1$ | yes |
+| Looping 2 | (2.5, 1.5, 1.0, 0.0) | −1.25 | $\tau \le -1$ | yes |
+| Looping 3 | (2.0, 1.0, 0.0, 0.5) | −1.00 | $\tau \le -1$ | yes |
+| Productive 1 | (0.0, 0.5, 1.0, 0.5) | 0.00 | $\lvert \tau \rvert \le 0.1$ | yes |
+| Productive 2 | (0.1, 0.0, 0.5, 1.0) | −0.05 | $\lvert \tau \rvert \le 0.1$ | yes |
+| Productive 3 | (0.0, 0.5, 1.5, 0.0) | 0.00 | $\lvert \tau \rvert \le 0.1$ | yes |
 
 The solver returns $v = (-0.5, 0, 0, 0)$ with objective 0.5 and no slack. Neuron 2 also fires more on
 looping tokens, but $v = (-\tfrac13, -\tfrac13, 0, 0)$ costs $\tfrac23$ and gives $-0.17$ on the first
@@ -1311,7 +1410,7 @@ productive token, which violates its constraint. Figure 14 shows why the $\ell_1
 **Solving it.** The absolute values are made linear by writing $v = v^+ - v^-$ with both parts
 non-negative, and each two-sided constraint becomes two one-sided ones. The solver is HiGHS through
 `scipy.optimize.linprog`. Settings: 400 looping and 400 productive tokens, $\varepsilon = 0.1$,
-$\lambda = 1$. To keep the program small, neurons are first screened to the 1,000 with the largest
+$\mu = 1$. To keep the program small, neurons are first screened to the 1,000 with the largest
 $\lvert \text{mean}_{\text{loop}} - \text{mean}_{\text{prod}} \rvert / \text{std}$, in both models.
 
 **AUC.** The trigger is scored on held-out tokens by the probability that a random looping token has a
@@ -1319,25 +1418,27 @@ lower trigger value than a random productive one. With looping values $(-1.2, -0
 productive values $(0.0, -0.3, 0.1)$, eight of the nine pairs are ordered correctly, so AUC is 0.89.
 </div>
 
-### 6.4 Porting the edit
+### 6.4 Porting the rank-1 edit from the large model
 
 <div class="wm-tech" markdown="1">
-$S$ is SmolLM2-135M and $L$ is Qwen-1.5B. We compare four edits of the same size. **$S$'s own** edit takes both trigger and payload from $S$. The
-**hybrid** keeps $S$'s trigger and uses $L$'s loop direction, mapped into $S$, as the payload. The
-**fully ported** edit takes both halves from $L$: the mapped direction, and $L$'s trigger carried onto
-$S$'s neurons by a second linear program that finds eight $S$ neurons reproducing $L$'s trigger values
-on the same text. It uses no loop labels from $S$. The fourth edit writes to eight **random** columns.
-Figure 15 shows how the strength was chosen and the held-out result.
+$S$ is SmolLM2-135M and $L$ is Qwen-1.5B. We first compare four edits of the same size, eight neurons each. **$S$'s own** edit takes both trigger and payload from $S$. The **hybrid** keeps $S$'s trigger and
+uses $L$'s loop direction, mapped into $S$, as the payload. The **fully ported** edit takes both halves
+from $L$: the mapped direction, and $L$'s trigger ported to $S$'s neurons by a second linear program,
+which is fitted so that eight $S$ neurons reproduce $L$'s trigger values on the same text. That matching step
+uses no loop labels; $L$'s trigger itself was fitted with them. The fourth edit writes to eight
+**random** columns, with random signs. Figure 15 shows how the strength was chosen and the held-out
+result.
 </div>
 
 <figure class="wm">
 <div class="wm-legend"><span><i style="background:var(--wm-blue)"></i>loop rate (left axis)</span><span><i style="background:var(--wm-red)"></i>early NLL, judged by Qwen-1.5B (right axis)</span><span>dashed = coherence limit</span></div>
 <div id="wm-lp-tune"></div>
 <div id="wm-lp-test" style="margin-top:.8rem"></div>
-<figcaption><b>Figure 15.</b> <b>Top:</b> choosing the strength on 60 tuning problems. The rule is the lowest loop rate whose early negative log-likelihood stays within 1.15× of the unedited model. Strength 8 loops less but breaks coherence; strength 4 is chosen. <b>Bottom:</b> loop rate on 200 held-out problems at strength 4, with Wilson 95% intervals. <span class="small-note">scripts/lp_port.py with SWEEP=1.</span></figcaption>
+<figcaption><b>Figure 15.</b> <b>Top:</b> choosing the strength on 60 tuning problems. The rule is the lowest loop rate whose early negative log-likelihood stays within 1.15× of the unedited model. Strength 8 loops less but breaks coherence; strength 4 is chosen. <b>Bottom:</b> loop rate on 200 held-out problems at strength 4, with Wilson 95% intervals. The hybrid's direction comes from the map fitted on the looping texts, which returns $S$'s own direction (§5.3). <span class="small-note">scripts/lp_port.py with SWEEP=1.</span></figcaption>
 </figure>
 
-| Edit | Loop rate | vs none | Trigger AUC (held-out tokens) |
+<div class="wm-tech" markdown="1">
+| Edit (8 neurons) | Loop rate | vs none | Trigger AUC (held-out tokens) |
 |---|---|---|---|
 | None | 21.0% | | |
 | $S$'s own | 8.5% | p ≈ 0.0004 | 0.72 |
@@ -1345,27 +1446,58 @@ Figure 15 shows how the strength was chosen and the held-out result.
 | Fully ported | 28.0% | no help | 0.61 |
 | Random columns | 60.5% | harmful | 0.57 |
 
-<div class="wm-tech" markdown="1">
-Weight-space programming works inside $S$: eight columns cut loops by more than half. The payload
-direction ports partly; the hybrid recovers about half of that effect, and is borderline at this sample
-size. The trigger does not port. $L$'s trigger separates looping from productive tokens well inside $L$
-(AUC 0.77), but the best eight $S$ neurons reproduce it with R² 0.05, and the fully ported edit does
-nothing useful.
+Weight-space programming works inside $S$: an eight-neuron edit cuts loops by more than half. The fully ported
+edit does nothing useful. Two controls decide how the rest should be read.
+
+The first concerns the payload. The mapped direction used in the hybrid and ported edits comes from the
+map fitted on the looping texts, which returns $S$'s own direction almost exactly (§5.3). The hybrid is
+therefore close to $S$'s own edit, and it is not evidence that the payload transfers.
+
+The second concerns the trigger. It fails under the eight-neuron limit, and not because $S$'s neurons
+lack the information. A ridge fit from all 1,536 of $S$'s neurons reproduces $L$'s trigger values with
+$R^2$ 0.46, and separates looping from productive tokens as well as $L$'s own trigger does (AUC 0.76
+against 0.77). So about half of the trigger is linearly present in $S$'s neurons.
+
+The edit uses a different fit: the port program with no limit on neurons, which keeps 574. That version
+tracks $L$'s trigger values less closely ($R^2$ 0.16, AUC 0.67). Used as a rank-1 edit that gates $S$'s own
+loop direction, it cuts loops from 21% to 10% at strength 2, at a small coherence cost (1.48 against
+1.44). Three controls of the same size, fired through the same payload at the same strength, do not: the
+port program fitted to shuffled trigger values (30%), the real weights shuffled among the same 574
+neurons (32%), and the real weights with random signs (21.5%).
+
+| Trigger | Neurons | Strength | Loop rate | Early NLL |
+|---|---|---|---|---|
+| $S$'s own | 8 | 2 | 15.5% | 1.45 |
+| $S$'s own | 8 | 4 | 8.5% | 1.60 |
+| $L$'s, ported | 8 | 2 | 21.5% | 1.41 |
+| $L$'s, ported | 8 | 4 | 28.0% | 1.42 |
+| $L$'s, ported | 574 | 2 | 10.0% | 1.48 |
+| $L$'s, ported | 574 | 4 | 7.0% | 1.85 |
+| Control: port fitted to shuffled targets | 596 | 2 | 30.0% | 2.56 |
+| Control: real weights, shuffled over the same neurons | 574 | 2 | 32.0% | 1.56 |
+| Control: real weights, random signs | 574 | 2 | 21.5% | 1.87 |
+
+The large model's trigger can therefore be re-expressed in $S$ as a working edit through 574 neurons,
+which changes 330,624 weights, and not through eight, which changes 4,608. The trigger was fitted on
+$S$'s labelled outputs and the payload is $S$'s own direction, so this does not show that $L$ supplies
+information $S$ lacks.
 </div>
 
 <div class="wm-detail" markdown="1">
-**Setup.** Block 18 of SmolLM2-135M and block 10 of Qwen-1.5B, the pairing from §5.3. The loop directions
-have cosine 0.985.
+**Setup.** Block 18 of SmolLM2-135M and block 10 of Qwen-1.5B, the pairing from §5.3. Tokens are taken after each text's region start, 12 per looping text and 4 per productive text: 1,888 from
+training texts and 472 from held-out texts. The trigger programs use 400 looping and 400 productive training
+tokens, the port program 800, and the ridge fits all 1,888.
 
 **The port program.** Let $y_t = v_L \cdot a_t^L$ be $L$'s trigger value on token $t$. The ported trigger
-$c$ over $S$'s neurons solves
+$v'$ over $S$'s neurons solves
 
-$$\min_c \; \lVert c \rVert_1 + \lambda \sum_t \xi_t \quad \text{s.t.} \quad \lvert c \cdot a_t^S - y_t \rvert \le \varepsilon + \xi_t \;\; \text{for every aligned token}$$
+$$\min_{v'} \; \lVert v' \rVert_1 + \mu \sum_t \xi_t \quad \text{s.t.} \quad \lvert v' \cdot a_t^S - y_t \rvert \le \varepsilon + \xi_t \;\; \text{for every aligned token}$$
 
-followed by the same reduction to eight neurons. On held-out tokens $c \cdot a^S$ explains 4.5% of the
-variance of $y$.
+In the eight-column edits it is followed by the same reduction to eight neurons as §6.3. The eight
+neurons are chosen by that heuristic and are not a best-subset search.
 
-**Strength.** $\delta = s \lVert d_S \rVert$ with $s$ chosen on 60 tuning problems using $S$'s own edit:
+**Strength.** $\delta = \alpha \lVert u_S \rVert$ with $\alpha$ chosen on 60 tuning problems using $S$'s own
+eight-column edit:
 
 | Strength | Loop rate | Early NLL | Within 1.15× of unedited (1.567) |
 |---|---|---|---|
@@ -1375,10 +1507,10 @@ variance of $y$.
 | 8 | 6.7% | 2.414 | no |
 | 16 | 40.0% | 3.450 | no |
 
-Without the coherence condition, loops could be "cured" by an edit strong enough to produce text that
+Without the coherence condition, loops could be removed by an edit strong enough to produce text that
 neither repeats nor makes sense.
 
-**Held-out results** (200 problems, strength 4, 4,608 weights changed in each edit):
+**Eight-column edits, held-out** (200 problems, strength 4, 4,608 weights changed in each):
 
 | Edit | Loop rate [95% CI] | Accuracy | Early NLL |
 |---|---|---|---|
@@ -1388,75 +1520,123 @@ neither repeats nor makes sense.
 | Fully ported | 28.0% [22.2, 34.6] | 0.5% | 1.418 |
 | Random columns | 60.5% [53.6, 67.0] | 1.0% | 1.872 |
 
-An untuned first run at strength 2 gave 15.5% for $S$'s own edit, 23% for the ported edit and 43.5% for
-random columns, against 21% unedited.
+The random-columns control is not neutral. Its weights have random signs and are scaled to the size of
+$S$'s trigger on looping tokens, so it fires on every token, and its high loop rate shows that an
+unselective edit of this size does damage. An untuned first run at strength 2 gave 15.5% for $S$'s own
+edit, 23% for the ported edit and 43.5% for random columns.
 
-**Reading.** The ported trigger's AUC of 0.61 is above the random columns' 0.57 by a small margin, so a
-trace of $L$'s trigger survives, but not enough to gate an edit. The fully ported edit leaves early NLL
-unchanged (1.42), which means it rarely fires. Accuracy is 0.5–2.5% throughout: removing loops does not
+**How many neurons does the trigger need?** $L$'s trigger fitted from $S$'s neurons, scored on held-out
+tokens. $R^2$ is against $L$'s trigger values and AUC is for looping against productive tokens:
+
+| Fit | Neurons | $R^2$ | AUC |
+|---|---|---|---|
+| Port program, reduced | 8 | 0.05 | 0.61 |
+| Ridge on the same 8 | 8 | 0.12 | 0.63 |
+| Ridge, top neurons of the dense fit | 8 | 0.12 | 0.58 |
+| Ridge, top neurons of the dense fit | 32 | 0.25 | 0.68 |
+| Ridge, top neurons of the dense fit | 128 | 0.40 | 0.72 |
+| Ridge, top neurons of the dense fit | 512 | 0.45 | 0.75 |
+| Ridge, all neurons | 1,536 | 0.46 | 0.76 |
+| Port program, no limit | 574 | 0.16 | 0.67 |
+| Reference: $L$'s trigger in $L$ | 8 | | 0.77 |
+| Reference: $S$'s own trigger | 8 | | 0.72 |
+
+**How selective is each trigger?** Mean trigger value on held-out looping and productive tokens:
+
+| Trigger | Looping | Productive |
+|---|---|---|
+| $S$'s own, 8 neurons | −0.68 | −0.37 |
+| $L$'s, ported to 8 neurons | −0.43 | −0.32 |
+| $L$'s, ported to 574 neurons | −0.62 | −0.29 |
+| $L$'s trigger in $L$ | −0.79 | −0.24 |
+
+Every trigger also fires on productive tokens, so each edit includes a constant push as well as a
+selective one. The dense ported trigger separates the two groups about as much as $S$'s own eight-neuron
+trigger does. A constant push of the same average size does not remove loops (§5.3, strength 1), so the
+effect of the dense edit is not explained by its constant part.
+
+**Caveats.** The dense result comes from one setting, strength 2, reported after both strengths were run on
+the held-out prompts; it reproduced exactly in a second run. $L$'s trigger was fitted with loop labels from
+$S$'s outputs, and the port is fitted on the same texts. The dense result shows that $L$'s detector can be re-expressed in $S$'s neurons and still
+work as an edit. It does not show that $L$ supplies information that $S$ lacks. The payload in the dense
+edits is $S$'s own direction, since $L$'s does not transfer (§5.3). $S$'s own trigger before the reduction
+to eight neurons (450 neurons, AUC 0.83) works worse as an edit than after it, 20.5% at strength 2, which
+we do not have an explanation for. Accuracy is 0.5% to 3% in every condition: removing loops does not
 make this model solve GSM8K.
 </div>
 
 ## 7. Discussion
 
 <div class="wm-tech" markdown="1">
-The results sort cleanly by where each object lives inside a model. We first set that out, and then relate
-it to the claim that weight edits unlock abilities without adding them.
+The results divide by how compactly an object is expressed more than by where it lives in the model. §7.1
+sets this out as a reading of the experiments. §7.2 relates the results to the claim that weight edits
+unlock abilities without adding them.
 </div>
 
-### 7.1 What transfers across models
+### 7.1 Distributed and compact objects
 
-| Object | Lives in | Carries across models? |
+| Object | Form | Transfers across models? |
 |---|---|---|
-| Token state | residual stream | Yes, R² ≈ 0.65, mostly token identity |
-| Behaviour direction | residual stream | Yes, cosine 0.985 |
-| Fact key at the subject token | residual stream | Partly; half is token identity |
-| Constant steering vector (a bias) | residual stream | Yes |
-| Trigger over MLP neurons | neuron space | No, R² 0.05 |
-| A whole block | weights | No, worse than deletion |
-| Ability | | No |
+| Token state | distributed | Yes, R² ≈ 0.65; 54–82% of that from input embeddings under ridge |
+| Fact key at the subject token | distributed | Partly; subject tokens alone give a third to nine tenths of it |
+| Trigger in 574 neurons | distributed | Yes as an edit that gates $S$'s own direction, 21% to 10% |
+| Steering direction | compact | No: cosine 0.82, within the random-relabelling range; loops 18.5% against 21% |
+| Trigger in 8 neurons | compact | No, R² 0.05 |
+| A whole block | structural | No, worse than deletion |
+| Ability | not localised | No |
 
 <div class="wm-tech" markdown="1">
-The residual stream is anchored at both ends. Tokens enter through an embedding and leave through an
-unembedding over a vocabulary, and both models are trained to predict the same text. That gives the two
-streams a common reference. Nothing anchors the inside of a block. Neurons can be permuted without
-changing the function <span class="cite" data-ref="Ainsworth, S. K., Hayase, J., &amp; Srinivasa, S. (2023). Git Re-Basin: Merging Models modulo Permutation Symmetries. ICLR 2023. arXiv:2209.04836."><a href="#ref-rebasin">[15]</a></span>, and models of different widths have no one-to-one correspondence at all.
-So anything addressed to the residual stream can be translated, and anything addressed to specific
-neurons has to be found again in the target model.
+A state of several hundred numbers transfers well enough to predict the other model's state and to
+transfer a fact. A summary of that state in one direction does not work as a steering vector in the other
+model. In neuron space, eight neurons do not reproduce the large model's trigger, and several hundred
+partly do. In both spaces the distributed object transferred and its compact summary did not.
 
-This also explains how weight-space programming works at all: every published edit is derived from the
-target model's own activations. The weights are where the edit is written; the model's own activations
-are how its location is found. Inside one model, a neuron is a fixed address that can be measured and
-changed. Across models there is no shared address, and our port program shows this directly: asked to
-reproduce $L$'s trigger from any eight of $S$'s neurons, it explains 4.5% of the variance.
+This is a reading of two cases and it has competitors. The steering result has a narrower explanation:
+$S$'s own direction works only at one strength, and a mapped direction with cosine 0.82 puts part of its
+push off that axis, which may be enough to miss the window. The state and fact results are largely token
+identity. And $S$'s own eight-neuron edit works, so what fails across models is the correspondence
+between compact objects, not compactness itself.
 
-The block transplant makes the same point for whole computations. The maps into and out of $L$'s block
-are as good as any in this report, yet the result is worse than removing the block. Agreement between
-two models' states at the input and at the output of a block does not imply that the block's function
-can be exchanged. Representation similarity is a statement about what is stored at a layer boundary,
-and it is silent about the path between boundaries.
+That last point connects to how weight-space programming finds its edits. The edits in <span class="cite" data-ref="Takehi, R., Teoh, J., Zhang, A., &amp; Khattab, O. (2026). Sparks of Weight-Space Programming: LLMs can natively read &amp; write neural network weights. Blog post, MIT CSAIL, 2 Nov 2026."><a href="#ref-sparks">[2]</a></span>, <span class="cite" data-ref="Barry, N. (2026). Can a Linear Program Do Weight-Space Programming? Blog post, 9 Nov 2026."><a href="#ref-barry">[3]</a></span> and <span class="cite" data-ref="Lin, J. (2026). Hiding a Rule Inside Another Model&#x27;s Weights. Blog post, 5 Nov 2026."><a href="#ref-trigger">[7]</a></span>
+are derived from the target model's own activations. The activations identify which neurons to change, and
+the change is then written into the weights. Such an edit is small enough to read and to write by hand.
+Neurons can be permuted without changing a model's function <span class="cite" data-ref="Ainsworth, S. K., Hayase, J., &amp; Srinivasa, S. (2023). Git Re-Basin: Merging Models modulo Permutation Symmetries. ICLR 2023. arXiv:2209.04836."><a href="#ref-rebasin">[15]</a></span>, and models of different widths have
+no one-to-one correspondence between neurons, so a particular handful in one model has no reason to match
+a handful in another. A dense readout does not need such a match.
+
+The block transplant fails for a reason these experiments do not isolate. The maps into and out of $L$'s
+block have held-out $R^2$ of 0.60 to 0.70, comparable to the other maps in this report, yet the result is
+worse than removing the block. One reading is that agreement between two models' states at the input and
+output of a block does not make the block's function exchangeable. Another is that the input map is too
+lossy for any block to work on its output. A condition that feeds $L$'s block its true input and maps only
+the output would separate the two, and we did not run it.
 
 The token-identity control changes how the first row of the table should be read. An $R^2$ of 0.65
-between two models is often taken as evidence of shared structure. Here more than half of it is
+between two models is often taken as evidence of shared structure. Under ridge, more than half of it is
 available from an embedding lookup, and the same holds behaviourally: in the fact swap, the subject's
-token embeddings alone recover about half of what the full map transfers. Results that report
-cross-model similarity or transfer at a token position should include this baseline. Without it, the
-shared part cannot be separated from the fact that both models were given the same input.
+token embeddings alone recover a third to nine tenths of what the full map transfers. Results that report
+cross-model similarity or transfer at a token position should include this baseline. The loop direction
+shows a second way for a transfer result to be produced by the setup: a map fitted on the texts under
+study returns the target model's own statistics.
 </div>
 
 ### 7.2 Unlocking versus adding ability
 
 <div class="wm-tech" markdown="1">
 Takehi et al. conclude that their edits could remove an obstacle hiding an ability but could not add an
-ability the model lacked <span class="cite" data-ref="Takehi, R., Teoh, J., Zhang, A., &amp; Khattab, O. (2026). Sparks of Weight-Space Programming: LLMs can natively read &amp; write neural network weights. Blog post, MIT CSAIL, 2 Nov 2026."><a href="#ref-sparks">[2]</a></span>. Our results agree at each level: steering fixed no absent problem
-(§5.1), the loop fix did not raise accuracy (§5.3), and the solved sets nest (§5.2). The nesting matters for the original
-motivation. If a small model's solved problems are a subset of a large model's, the useful transfer is
-from large to small, and that is the direction in which nothing moved. What the map delivered to the
-small model was, in each case, something the small model could already produce: a direction with cosine
-0.85 to 0.985 against its own, or states its later layers treated as its own.
+ability the model lacked <span class="cite" data-ref="Takehi, R., Teoh, J., Zhang, A., &amp; Khattab, O. (2026). Sparks of Weight-Space Programming: LLMs can natively read &amp; write neural network weights. Blog post, MIT CSAIL, 2 Nov 2026."><a href="#ref-sparks">[2]</a></span>. Our results are consistent with that conclusion and do not test it
+directly. No edit here improved accuracy on any task. That includes the problems $S$ solves in some
+sampled attempts, where the rate was 30.8% before and after steering, and it includes the loop fixes,
+which removed loops and left GSM8K accuracy between 0% and 3%. No problem that $S$ never solves was
+solved on MATH.
 
-Narrow new rules
-can be written into weights <span class="cite" data-ref="Lin, J. (2026). Hiding a Rule Inside Another Model&#x27;s Weights. Blog post, 5 Nov 2026."><a href="#ref-trigger">[7]</a></span>. A broad ability has not been, by a map or by hand.
+The overlap in solved problems matters for the original motivation. Most of what a small model solves, a
+large model solves too (§5.2), so the useful transfer is from large to small, and that is the direction in
+which nothing moved. What the map delivered to the small model was, in each case, something the small
+model could already produce.
+
+Lin <span class="cite" data-ref="Lin, J. (2026). Hiding a Rule Inside Another Model&#x27;s Weights. Blog post, 5 Nov 2026."><a href="#ref-trigger">[7]</a></span> writes a narrow conditional rule into weights in closed form. Neither that work nor ours
+adds a broad ability such as solving more MATH problems.
 </div>
 
 ## 8. Limitations
@@ -1473,9 +1653,12 @@ come from single runs; scripts for a ten-model atlas and a five-seed chain exist
 Several comparisons that the text describes as differences, including the hybrid edit against no edit
 and the map against the subject-token control in individual pairs, are not significant by themselves.
 
-Only one behaviour, looping, was tested as a portable edit, at one layer and one strength. The strength
-for the steering comparison in §5.3 was fixed after the first selection rule failed, as described there.
-Tone, refusal or factual-recall directions may port differently.
+Only one behaviour, looping, was tested as a portable edit, at one layer. Two conclusions of the first
+version of this report, on the loop direction and on the trigger neurons, reversed under controls added
+during review (§5.3, §6.4). The remaining positive results have not all had the equivalent control: the
+cosine of 0.85 in §5.1 comes from a map fitted on texts that include the positive examples, and the dense
+trigger port is fitted on the looping texts. Tone, refusal or factual-recall directions may behave
+differently.
 
 Three choices affect comparability. The tiny model in §5.2 is the Instruct variant of SmolLM2-135M,
 while the loop and edit experiments use the base model. §5.2 grades MATH leniently for all three models,
@@ -1490,7 +1673,7 @@ coherence. Neither was validated against human judgement.
 ## 9. Future work
 
 <div class="wm-tech" markdown="1">
-Four directions follow from the results, and each would test a hypothesis that this report could only
+Four next steps follow from the results, and each would test a hypothesis that this report could only
 partly reach.
 
 The first is to test the hypotheses with weight-space programming itself. Every map here is a closed-form linear
@@ -1499,11 +1682,12 @@ Takehi et al. <span class="cite" data-ref="Takehi, R., Teoh, J., Zhang, A., &amp
 component does, and writes an edit. The same agent could be given two models and asked to port an edit
 between them, or to find the component in a small model that corresponds to one it has located in a
 large model. That would test H2 and H4 with a much less constrained search than a linear map. A first
-step is the split suggested by §6.4: the large model supplies the specification, meaning which tokens are
-going wrong and which direction to push, and the small model's own program chooses its own neurons. The
-test is whether a specification from a stronger model lets the small model's program fix failures that
-its own labels cannot. If it only matches the small model's own edit, the conclusion would be that a
-small model already contains the information needed to repair itself.
+step follows from §6.4, where the large model's detector worked in the small model once it was expressed
+through many neurons. That detector was fitted with labels from the small model's own failures. The open
+test is a detector that only the large model can supply, for a failure that the small model's activations
+do not reveal, transferred across in the same dense form. If it only matches what the small model can find in
+itself, the conclusion would be that a small model already contains the information needed to repair
+itself.
 
 The second is to move to larger general models. Every model here has at most 1.5 billion parameters. Representation
 similarity is reported to increase with capability <span class="cite" data-ref="Huh, M., Cheung, B., Wang, T., &amp; Isola, P. (2024). The Platonic Representation Hypothesis. ICML 2024. arXiv:2405.07987."><a href="#ref-prh">[5]</a></span>, and the concurrent work finds usable maps
@@ -1516,7 +1700,7 @@ read.
 The third is to compare a model with its fine-tuned version. The hardest case for a map is two models trained independently.
 The easiest is a base model and a fine-tune of it, which share an architecture, an initialisation and
 most of their weights. There a neuron has the same address in both models, so an edit written for one
-may carry to the other with no map at all. Measuring how quickly that breaks down as fine-tuning
+may transfer to the other with no map at all. Measuring how quickly that breaks down as fine-tuning
 proceeds would separate two explanations for our negative results: that neurons fail to correspond
 because the architectures differ, or because training moved them. It is also the practical case, since
 an edit found once in a base model would ideally apply to every model fine-tuned from it.
@@ -1537,21 +1721,25 @@ scripts exist, and a second and third behaviour to port besides looping.
 
 <div class="wm-tech" markdown="1">
 We asked whether a training-free map between a small and a large language model exists, and what it can
-carry. A linear map exists, composes along chains of models, and works across model families. Its
-headline quality overstates what the models share: more than half of it is token identity, by an
-embedding-only control that applies equally to prediction and to behavioural transfer.
+transfer. A linear map exists, composes along chains of models for prediction, and works across model
+families. Its headline score overstates what the models share. Under ridge, more than half of it is
+available from the large model's input embeddings, and the same control accounts for much of the fact
+transfer.
 
-What crosses the map is what lives in the residual stream. A direction for a failure mode, found in a
-large model that does not have the failure, reduces it in a small model that does. Facts cross at about
-three quarters of the rate at which a model's own states do. What does not cross is anything tied to the
-inside of a block: a transplanted block, or the neurons that gate a sparse weight edit. Ability did not
-cross in any form we tried, and the problems each model solves suggest why. For reasoning, a smaller
-model's abilities are a subset of a larger one's, and an edit can make an unreliable ability reliable
-but cannot supply a missing one.
+In these experiments, what transferred was distributed. Whole states predict each other. The state that
+encodes a fact transfers between models at about three quarters of the rate of a model's own state. A
+trigger for a failure mode, re-expressed through several hundred neurons, works as a weight edit in the
+other model when it gates that model's own direction. What did not transfer was compact or structural: a
+single steering direction, a trigger held in eight neurons, a transplanted block. Task ability did not
+transfer in any form we tried. We offer the distinction as a reading of a small number of experiments.
 
-Weight-space programming therefore remains a per-model activity. An edit's intent can be stated in a
-form that transfers, as a direction in the residual stream. Its implementation, the choice of neurons,
-has to be solved again in each model, from that model's own activations.
+Two conclusions changed during review. The first version reported that a loop direction from the large
+model halved the small model's loops, and that the trigger neurons had no counterpart. Both depended on a
+choice in the setup, a map fitted on the texts under study and a limit of eight neurons, and both reversed
+under controls. We report the controls next to the original numbers.
+
+In its compact form, weight-space programming remains a per-model activity. In these tests, an edit small
+enough to read and write by hand stayed specific to the model it was found in.
 </div>
 
 ## 11. Reproduce
@@ -1561,15 +1749,16 @@ library provides `WeightMap(large, small).fit(texts)`, `transport`, `steer` and 
 
 | Section | Script |
 |---|---|
-| §4.1, §5.1 | `scripts/exp1_qwen_0.5b_1.5b/s1`–`s5` |
+| §4.1, §5.1 | `scripts/exp1_qwen_0.5b_1.5b/s1_generate.py` to `s4_steer.py` |
+| §6.1 | `scripts/exp1_qwen_0.5b_1.5b/s5_fold.py` |
 | §4.2 | `scripts/controls_baselines.py`, `scripts/rotation_vs_ridge.py` |
 | §4.3 | `scripts/quick_tests.py` |
 | §4.4 | `scripts/atlas_recursion.py` |
 | §5.2 | `scripts/tiny_venn.py` |
-| §5.3 | `scripts/loop_diagnostic.py`, `scripts/loop_stats.py` |
+| §5.3 | `scripts/loop_controls.py` (controls); `scripts/loop_diagnostic.py`, `scripts/loop_stats.py` (first version) |
 | §5.4 | `scripts/fact_swap.py` |
 | §6.2 | `scripts/block_transplant.py` |
-| §6.4 | `SWEEP=1 scripts/lp_port.py` |
+| §6.4 | `SWEEP=1 scripts/lp_port.py`; `DENSE=1` and `FOLLOWUP=1` to `3` for the dense fits and controls |
 
 </div>
 
@@ -1604,7 +1793,7 @@ library provides `WeightMap(large, small).fit(texts)`, `transport`, `steer` and 
 }
 ```
 
-[^cw]: Cheng et al. published on 25 November 2026, while this report was being written. Our map, atlas and chain experiments were committed to the project repository on 7–8 November 2026 and the loop-transfer experiment on 11 November. The two projects are independent. Theirs covers larger models and a functional test we did not have; the fact-swap experiment in §5.4 was added afterwards and follows their protocol.
+[^cw]: Cheng et al. published on 25 November 2026, while this report was being written. Our map, atlas and chain experiments were committed to the project repository on 7–8 November 2026 and the loop-transfer experiment on 11 November. The two projects are independent. Theirs covers larger models and a functional test we did not have; the fact-swap experiment in §5.4 was added afterwards and follows their protocol. The rotation map in §4.2, the solved-problem overlap in §5.2 and the controls in §5.3 and §6.4 were also added after that date.
 
 {% raw %}
 <script>
@@ -1613,11 +1802,14 @@ library provides `WeightMap(large, small).fit(texts)`, `transport`, `steer` and 
 var NS="http://www.w3.org/2000/svg";
 function E(t,a,p,x){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;if(p)p.appendChild(e);return e;}
 function G(id){return document.getElementById(id);}
-function S(id,w,h,label){var host=G(id);host.innerHTML="";var s=E("svg",{viewBox:"0 0 "+w+" "+h,role:"img","aria-label":label});host.appendChild(s);return s;}
+var tipEl=document.createElement("div");tipEl.className="wm-tip";tipEl.setAttribute("aria-hidden","true");document.body.appendChild(tipEl);
+document.addEventListener("keydown",function(e){if(e.key==="Escape")tipEl.style.display="none";});
+function S(id,w,h,label){var host=G(id);host.innerHTML="";tipEl.style.display="none";var s=E("svg",{viewBox:"0 0 "+w+" "+h,role:"group","aria-label":label});host.appendChild(s);return s;}
+var INK={orange:"var(--wm-orange-ink)",red:"var(--wm-red-ink)",green:"var(--wm-green-ink)",grey:"var(--wm-grey-ink)"};
 var C={blue:"var(--wm-blue)",orange:"var(--wm-orange)",red:"var(--wm-red)",green:"var(--wm-green)",grey:"var(--wm-grey)",rule:"var(--border,#ddd)",ink:"var(--title,#222)"};
-var tipEl=document.createElement("div");tipEl.className="wm-tip";document.body.appendChild(tipEl);
 function tip(el,text){
-  el.setAttribute("tabindex","0");
+  el.setAttribute("tabindex","0");el.setAttribute("role","img");el.setAttribute("aria-label",text);
+  el.addEventListener("keydown",function(e){if(e.key==="Escape")tipEl.style.display="none";});
   function show(x,y){tipEl.textContent=text;tipEl.style.display="block";var w=tipEl.offsetWidth;
     tipEl.style.left=Math.max(8,Math.min(document.documentElement.clientWidth-w-8,x-w/2))+"px";
     tipEl.style.top=(y+window.scrollY-tipEl.offsetHeight-12)+"px";}
@@ -1641,6 +1833,7 @@ function hbar(id,rows,o){
   o.ticks.forEach(function(t){E("line",{x1:x(t),x2:x(t),y1:top,y2:H-22,stroke:C.rule},s);
     E("text",{x:x(t),y:H-7,"text-anchor":"middle","font-size":11,"class":"wm-mut"},s,t+(o.unit||""));});
   if(o.min<0)E("line",{x1:x(0),x2:x(0),y1:top,y2:H-22,stroke:"currentColor","stroke-width":1.2},s);
+  if(o.ref!=null)E("line",{x1:x(o.ref),x2:x(o.ref),y1:top,y2:H-22,stroke:C.ink,"stroke-width":1.2,"stroke-dasharray":"5 4"},s);
   rows.forEach(function(r,i){var y=top+i*rh;
     if(r.gap)E("line",{x1:0,x2:W,y1:y,y2:y,stroke:C.rule},s);
     E("text",{x:lw-10,y:y+rh/2+4,"text-anchor":"end","font-size":12.5,"class":"wm-ink"},s,r.label);
@@ -1655,13 +1848,13 @@ function hbar(id,rows,o){
 }
 
 /* ---------- Figure 1: the idea in four animated steps (schematic, not data) ---------- */
-(function(){
+(function(){try{
   var host=G("wm-anim");if(!host)return;
   var W=680,H=310,STEPS=["Three spaces","Map","Chain","What crosses"];
   var TEXT=["Three models, three spaces. Each model arranges what it knows in its own way, so the three spaces look unrelated.",
-    "Fit a map, and the small model's space lands inside one region of the large model's. The small space is a part of the large one.",
-    "Maps chain. Tiny into small, then small into large, ends in the same place as tiny mapped straight into large.",
-    "What crosses the map: a direction arrives intact. Wiring arrives scrambled. What only the large model has stays behind."];
+    "A fitted map places the small model's space inside a region of the large model's. Whether it belongs there is what the experiments test.",
+    "Maps chain. Going through the small model, the tiny model lands close to where a direct map between tiny and large puts it.",
+    "What crosses the map: whole states, and some facts. A compact edit, such as one direction or a few neurons, does not. What only the large model has stays behind."];
   /* deterministic points */
   var seed=7;function rnd(){seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296;}
   function inEl(p,c,rx,ry){var a=(p[0]-c[0])/rx,b=(p[1]-c[1])/ry;return a*a+b*b<=1;}
@@ -1692,16 +1885,16 @@ function hbar(id,rows,o){
   var dS=pS.concat(pT).map(function(){return E("circle",{r:4.4,fill:C.orange,stroke:"var(--bg2,#fff)","stroke-width":1},s);});
   var dT=pT.map(function(){return E("circle",{r:4.4,fill:"var(--title,#222)",stroke:"var(--bg2,#fff)","stroke-width":1},s);});
   function lab(t,col){return E("text",{"text-anchor":"middle","font-size":15,"font-weight":700,fill:col},s,t);}
-  var lT=lab("tiny",C.grey),lS=lab("small",C.orange),lL=lab("large",C.blue);lL.setAttribute("x",Lc[0]);lL.setAttribute("y",Lc[1]-RL[1]-14);
+  var lT=lab("tiny",INK.grey),lS=lab("small",INK.orange),lL=lab("large",C.blue);lL.setAttribute("x",Lc[0]);lL.setAttribute("y",Lc[1]-RL[1]-14);
   var note=E("text",{"text-anchor":"middle","font-size":13,"class":"wm-ink"},s,"");
-  var note2=E("text",{"text-anchor":"middle","font-size":12.5,fill:C.red},s,"");
+  var note2=E("text",{"text-anchor":"middle","font-size":12.5,fill:INK.red},s,"");
   var note3=E("text",{"text-anchor":"middle","font-size":12,"class":"wm-mut"},s,"");
   /* step-4 travellers */
   var gArrow=E("g",{},s),arrow=E("line",{stroke:"var(--title,#222)","stroke-width":2.6,"marker-end":"url(#wm-an-ah)"},gArrow),
-      arrowT=E("text",{"font-size":12.5,"class":"wm-ink"},gArrow,"a direction"),arrowMark=E("text",{"font-size":18,"font-weight":700,fill:C.green},gArrow,"");
+      arrowT=E("text",{"font-size":12.5,"class":"wm-ink"},gArrow,"a state, a fact"),arrowMark=E("text",{"font-size":18,"font-weight":700,fill:C.green},gArrow,""),blob=E("circle",{r:8,fill:C.blue,stroke:"var(--bg2,#fff)","stroke-width":1.5},gArrow);arrow.style.display="none";
   var gWire=E("g",{},s),NODES=[[0,-14],[-14,2],[14,2],[-7,16],[7,16]],SCR=[[12,10],[-4,-16],[-15,13],[16,-9],[1,3]],EDG=[[0,1],[0,2],[1,3],[2,4]];
   var wEdges=EDG.map(function(){return E("line",{stroke:"var(--title,#222)","stroke-width":1.6},gWire);}),wNodes=NODES.map(function(){return E("circle",{r:4,fill:"var(--bg2,#fff)",stroke:"var(--title,#222)","stroke-width":1.6},gWire);}),
-      wireT=E("text",{"font-size":12.5,"class":"wm-ink"},gWire,"wiring"),wireMark=E("text",{"font-size":18,"font-weight":700,fill:C.red},gWire,"");
+      wireT=E("text",{"font-size":12.5,"class":"wm-ink"},gWire,"a compact edit"),wireMark=E("text",{"font-size":18,"font-weight":700,fill:C.red},gWire,"");
   function setEl(el,st){el.setAttribute("transform","translate("+st.c[0]+" "+st.c[1]+") rotate("+(st.a*180/Math.PI)+") scale("+st.k+")");el.setAttribute("stroke-width",2.2/st.k);}
   function bez(A,B,C2,u){var v=1-u;return[v*v*A[0]+2*v*u*C2[0]+u*u*B[0],v*v*A[1]+2*v*u*C2[1]+u*u*B[1]];}
   function show(el,on){el.style.display=on?"":"none";}
@@ -1726,20 +1919,19 @@ function hbar(id,rows,o){
       directLine.setAttribute("x1",homeT.c[0]);directLine.setAttribute("y1",homeT.c[1]+RT[1]*homeT.k+8);directLine.setAttribute("x2",inT.c[0]);directLine.setAttribute("y2",inT.c[1]+RT[1]+6);}
     /* notes */
     note.textContent="";note2.textContent="";note3.textContent="";
-    if(step===1&&t>0.85){note.textContent="the small space is part of the large one";note.setAttribute("x",Lc[0]);note.setAttribute("y",Lc[1]+RL[1]+26);}
-    if(step===2){note.textContent=t>0.9?"both routes end in the same place":(t<0.5?"tiny → small":"small → large");note.setAttribute("x",t>0.9?Lc[0]:(t<0.5?180:395));note.setAttribute("y",t>0.9?Lc[1]+RL[1]+26:Lc[1]+RL[1]+26);
+    if(step===1&&t>0.85){note.textContent="the map places the small space inside the large one";note.setAttribute("x",470);note.setAttribute("y",Lc[1]+RL[1]+26);}
+    if(step===2){note.textContent=t>0.9?"both routes end close together":(t<0.5?"tiny → small":"small → large");note.setAttribute("x",t>0.9?Lc[0]:(t<0.5?180:395));note.setAttribute("y",t>0.9?Lc[1]+RL[1]+26:Lc[1]+RL[1]+26);
       note3.textContent="direct route: tiny \u2192 large";note3.setAttribute("x",(homeT.c[0]+inT.c[0])/2-40);note3.setAttribute("y",homeT.c[1]+RT[1]*homeT.k+32);}
     /* what crosses */
     var on=step===3;show(gArrow,on);show(gWire,on);
     dL.forEach(function(d){d.setAttribute("fill",on?C.red:C.blue);});
-    if(on){var u=ease(t/0.9),A=[Lc[0]-10,Lc[1]-40],B=[homeS.c[0]+92,homeS.c[1]-58],p=bez(A,B,[(A[0]+B[0])/2,24],u);
-      var ang=-0.5+homeS.a*u,len=34;arrow.setAttribute("x1",p[0]-Math.cos(ang)*len/2);arrow.setAttribute("y1",p[1]-Math.sin(ang)*len/2);arrow.setAttribute("x2",p[0]+Math.cos(ang)*len/2);arrow.setAttribute("y2",p[1]+Math.sin(ang)*len/2);
-      arrowT.setAttribute("x",p[0]-30);arrowT.setAttribute("y",p[1]-22);arrowMark.textContent=u>=1?"✓":"";arrowMark.setAttribute("x",p[0]+46);arrowMark.setAttribute("y",p[1]-18);
-      var A2=[Lc[0]-20,Lc[1]+44],B2=[homeS.c[0]+96,homeS.c[1]+56],q=bez(A2,B2,[(A2[0]+B2[0])/2,292],u);
+    if(on){var u=ease(t/0.9),A=[Lc[0]-10,Lc[1]-40],B=[homeS.c[0]+34,homeS.c[1]-58],p=bez(A,B,[(A[0]+B[0])/2,24],u);
+            blob.setAttribute("cx",p[0]);blob.setAttribute("cy",p[1]);arrowT.setAttribute("x",p[0]-40);arrowT.setAttribute("y",p[1]-22);arrowMark.textContent=u>=1?"✓":"";arrowMark.setAttribute("x",p[0]+58);arrowMark.setAttribute("y",p[1]-18);
+      var A2=[Lc[0]-20,Lc[1]+44],B2=[homeS.c[0]+36,homeS.c[1]+62],q=bez(A2,B2,[(A2[0]+B2[0])/2,292],u);
       var pos=NODES.map(function(n,i){return[q[0]+n[0]+(SCR[i][0]-n[0])*u,q[1]+n[1]+(SCR[i][1]-n[1])*u];});
       wNodes.forEach(function(n,i){n.setAttribute("cx",pos[i][0]);n.setAttribute("cy",pos[i][1]);});
       wEdges.forEach(function(l,i){var a=pos[EDG[i][0]],b=pos[EDG[i][1]];l.setAttribute("x1",a[0]);l.setAttribute("y1",a[1]);l.setAttribute("x2",b[0]);l.setAttribute("y2",b[1]);});
-      wireT.setAttribute("x",q[0]-22);wireT.setAttribute("y",q[1]+38);wireMark.textContent=u>=1?"✗":"";wireMark.setAttribute("x",q[0]-52);wireMark.setAttribute("y",q[1]+8);
+      wireT.setAttribute("x",q[0]-104);wireT.setAttribute("y",q[1]+40);wireMark.textContent=u>=1?"✗":"";wireMark.setAttribute("x",q[0]-52);wireMark.setAttribute("y",q[1]+8);
       if(t>0.5){note2.textContent="only the large model has these: they stay";note2.setAttribute("x",Lc[0]);note2.setAttribute("y",Lc[1]+RL[1]+26);}}
   }
   /* controls and clock */
@@ -1748,27 +1940,27 @@ function hbar(id,rows,o){
   var DUR=[1200,1300,2000,1500],HOLD=2000;   /* motion per step in ms (the chain has two phases), then a pause to read */
   STEPS.forEach(function(name,i){var b=document.createElement("button");b.type="button";b.textContent=(i+1)+"  "+name;b.addEventListener("click",function(){go(i,true);});segHost.appendChild(b);});
   function mark(){Array.prototype.forEach.call(segHost.children,function(c,j){c.setAttribute("aria-pressed",j===step?"true":"false");});read.textContent=TEXT[step];
-    playBtn.textContent=playing?"Pause":"Play";playBtn.setAttribute("aria-pressed",playing?"true":"false");}
+    playBtn.textContent=playing?"Pause":"Play";}
   function prog(p){Array.prototype.forEach.call(segHost.children,function(c,j){c.style.setProperty("--p",j===step?p:0);});}
-  function go(i,manual){start=cur;step=i;t0=null;if(manual&&reduce){render(step,1);mark();return;}mark();kick();}
+  function go(i,manual){start=cur;step=i;t0=null;if(manual)playing=false;if(manual&&reduce){render(step,1);mark();return;}mark();if(!visible)render(step,1);kick();}
   function frame(now){raf=null;if(t0===null)t0=now;var ANIM=DUR[step],el=now-t0,t=Math.min(1,el/ANIM);render(step,t);
     prog(playing?Math.min(1,el/(ANIM+HOLD)):1);
     if(el>=ANIM+HOLD){if(playing){start=cur;step=(step+1)%STEPS.length;t0=null;mark();}else{return;}}
     if(visible&&(playing||t<1))raf=window.requestAnimationFrame(frame);}
   function kick(){if(raf===null&&visible)raf=window.requestAnimationFrame(frame);}
-  playBtn.addEventListener("click",function(){playing=!playing;mark();if(playing)kick();});
-  if("IntersectionObserver" in window){new IntersectionObserver(function(en){visible=en[0].isIntersecting;if(visible)kick();},{threshold:0.2}).observe(host);}else{visible=true;}
+  playBtn.addEventListener("click",function(){playing=!playing;if(playing){start=cur;t0=null;}mark();if(playing)kick();});
+  if("IntersectionObserver" in window){new IntersectionObserver(function(en){var was=visible;visible=en[0].isIntersecting;if(visible&&!was)t0=null;if(visible)kick();},{threshold:0.2}).observe(host);}else{visible=true;}
   render(0,reduce?1:0);mark();if(reduce){render(0,1);}else kick();
-})();
+}catch(e){if(window.console)console.error(e);}})();
 
 /* ---------- Figure 3: token alignment. Three precomputed texts; any text on request via transformers.js ---------- */
-(function(){
+(function(){try{
   var D={"texts":["Tom has 3 apples and gives 2 to Maria.","The discriminant is 49, so x = 3.5 or x = -3.5.","Unbelievably, the Eiffel Tower was repainted in 1968."],"tok":{"Qwen2.5":[[[0,3],[3,7],[7,8],[8,9],[9,16],[16,20],[20,26],[26,27],[27,28],[28,31],[31,37],[37,38]],[[0,3],[3,13],[13,16],[16,19],[19,20],[20,21],[21,22],[22,23],[23,26],[26,28],[28,30],[30,31],[31,32],[32,33],[33,34],[34,37],[37,39],[39,41],[41,43],[43,44],[44,45],[45,46],[46,47]],[[0,2],[2,7],[7,12],[12,13],[13,17],[17,19],[19,22],[22,24],[24,30],[30,34],[34,38],[38,44],[44,47],[47,48],[48,49],[49,50],[50,51],[51,52],[52,53]]],"SmolLM2":[[[0,3],[3,7],[7,8],[8,9],[9,16],[16,20],[20,26],[26,27],[27,28],[28,31],[31,37],[37,38]],[[0,3],[3,11],[11,16],[16,19],[19,20],[20,21],[21,22],[22,23],[23,26],[26,28],[28,30],[30,31],[31,32],[32,33],[33,34],[34,37],[37,39],[39,41],[41,43],[43,44],[44,45],[45,46],[46,47]],[[0,2],[2,7],[7,8],[8,12],[12,13],[13,17],[17,19],[19,24],[24,30],[30,34],[34,38],[38,44],[44,47],[47,48],[48,49],[49,50],[50,51],[51,52],[52,53]]],"Gemma-3":[[[0,3],[3,7],[7,8],[8,9],[9,16],[16,20],[20,26],[26,27],[27,28],[28,31],[31,37],[37,38]],[[0,3],[3,16],[16,19],[19,20],[20,21],[21,22],[22,23],[23,26],[26,28],[28,30],[30,31],[31,32],[32,33],[33,34],[34,37],[37,39],[39,41],[41,43],[43,44],[44,45],[45,46],[46,47]],[[0,2],[2,5],[5,8],[8,12],[12,13],[13,17],[17,24],[24,30],[30,34],[34,38],[38,44],[44,47],[47,48],[48,49],[49,50],[50,51],[51,52],[52,53]]]}};
   var REPO={"Qwen2.5":"Qwen/Qwen2.5-0.5B-Instruct","SmolLM2":"HuggingFaceTB/SmolLM2-135M","Gemma-3":"onnx-community/gemma-3-270m-it-ONNX"};
   var PAIRS=[["Qwen2.5","SmolLM2"],["Qwen2.5","Gemma-3"],["SmolLM2","Gemma-3"]],OWN=D.texts.length,ti=1,pi=0;
   var own=G("wm-al-own"),inp=G("wm-al-input"),btn=G("wm-al-run"),read=G("wm-align-read"),prog=G("wm-al-prog"),bar=prog.firstElementChild;
   var lib=null,libP=null,cache={},files={},shown=0;
-  function say(t){read.textContent=t;}
+  function say(t){if(ti===OWN)read.textContent=t;}
   function mb(n){return (n/1048576).toFixed(1)+" MB";}
   function render(text,A,Bn,ta,tb,nA,nB,note){
     var W=680,H=190,L=86,cw=(W-L-8)/Math.max(53,text.length),s=S("wm-align",W,H,"Two tokenizations of the same text with aligned token ends marked");
@@ -1786,15 +1978,19 @@ function hbar(id,rows,o){
     E("text",{x:L,y:172,"font-size":11,"class":"wm-mut"},s,"character 0");E("text",{x:X(text.length),y:172,"text-anchor":"end","font-size":11,"class":"wm-mut"},s,"character "+text.length);
     read.innerHTML=A+": <b>"+nA+"</b> tokens &nbsp;·&nbsp; "+Bn+": <b>"+nB+"</b> tokens &nbsp;·&nbsp; aligned positions: <b>"+n+"</b>"+(note||"");}
   /* --- live path --- */
-  function progress(on){prog.hidden=!on;if(on){files={};shown=0;prog.classList.add("wm-ind");bar.style.width="";prog.removeAttribute("aria-valuenow");}}
+  function progress(on){prog.hidden=!on||ti!==OWN;if(on){files={};shown=0;prog.classList.add("wm-ind");bar.style.width="";prog.removeAttribute("aria-valuenow");}}
   function onProgress(name){return function(d){if(!d||!d.file)return;var k=name+"/"+d.file;
     if(d.status==="progress"&&d.total>200000){files[k]=[d.loaded||0,d.total];}   /* vocabulary files only; configs are a few KB */
     else if(d.status==="done"&&files[k]){files[k][0]=files[k][1];}
     var l=0,t=0;for(var f in files){l+=files[f][0];t+=files[f][1];}
     if(t>0){var pc=Math.max(shown,Math.min(100,Math.round(l/t*100)));shown=pc;prog.classList.remove("wm-ind");bar.style.width=pc+"%";prog.setAttribute("aria-valuenow",pc);
       say("Downloading tokenizers: "+mb(l)+" of "+mb(t)+" ("+pc+"%)");}};}
-  async function tok(name){if(!cache[name]){if(!lib){say("Loading transformers.js…");libP=libP||import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2");lib=await libP;}
-      cache[name]=await lib.AutoTokenizer.from_pretrained(REPO[name],{progress_callback:onProgress(name)});}return cache[name];}
+  var pending={};
+  async function tok(name){if(cache[name])return cache[name];
+    if(!lib){say("Loading transformers.js…");libP=libP||import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2");try{lib=await libP;}catch(e){libP=null;throw e;}}
+    pending[name]=pending[name]||lib.AutoTokenizer.from_pretrained(REPO[name],{progress_callback:onProgress(name)});
+    try{cache[name]=await pending[name];}catch(e){pending[name]=null;throw e;}
+    return cache[name];}
   /* character offsets: decode the first i+1 tokens and measure how much of the text they cover */
   function spans(tk,text){var ids=Array.from(tk.encode(text,{add_special_tokens:false})).map(Number),out=[],prev=0;
     for(var i=0;i<ids.length;i++){var p=tk.decode(ids.slice(0,i+1),{skip_special_tokens:true,clean_up_tokenization_spaces:false});
@@ -1802,13 +1998,13 @@ function hbar(id,rows,o){
     return {spans:out,n:ids.length,ok:prev===text.length};}
   function ready(){return cache[PAIRS[pi][0]]&&cache[PAIRS[pi][1]];}
   function label(){btn.textContent=ready()?"Run":"Load tokenizers and run";}
-  async function runOwn(){var text=inp.value.slice(0,120);if(!text.trim()){say("Enter some text first.");return;}
+  async function runOwn(){if(btn.disabled)return;var text=inp.value.slice(0,120);if(!text.trim()){say("Enter some text first.");return;}
     var A=PAIRS[pi][0],Bn=PAIRS[pi][1];btn.disabled=true;if(!ready()){progress(true);say("Loading "+A+" and "+Bn+" tokenizers…");}
     try{var both=await Promise.all([tok(A),tok(Bn)]),ra=spans(both[0],text),rb=spans(both[1],text);
       if(ti===OWN&&PAIRS[pi][0]===A&&PAIRS[pi][1]===Bn)render(text,A,Bn,ra.spans,rb.spans,ra.n,rb.n,(ra.ok&&rb.ok)?"":" &nbsp;·&nbsp; some characters could not be mapped back to the text and are not drawn");}
     catch(e){say("Could not load the tokenizers ("+(e&&e.message?e.message:e)+"). The sample texts use the same tokenizers.");}
     progress(false);btn.disabled=false;label();}
-  function draw(){var A=PAIRS[pi][0],Bn=PAIRS[pi][1];own.hidden=ti!==OWN;
+  function draw(){var A=PAIRS[pi][0],Bn=PAIRS[pi][1];own.hidden=ti!==OWN;if(ti!==OWN)prog.hidden=true;
     if(ti!==OWN){var ta=D.tok[A][ti],tb=D.tok[Bn][ti];render(D.texts[ti],A,Bn,ta,tb,ta.length,tb.length);return;}
     label();
     if(ready())runOwn();
@@ -1818,10 +2014,10 @@ function hbar(id,rows,o){
   seg("wm-al-text",D.texts.map(function(t,i){return "Text "+(i+1);}).concat(["Your own text"]),function(i){ti=i;draw();},1);
   seg("wm-al-pair",PAIRS.map(function(p){return p[0]+" ↔ "+p[1];}),function(i){pi=i;draw();});
   draw();
-})();
+}catch(e){if(window.console)console.error(e);}})();
 
 /* ---------- Figure 1: where R² comes from ---------- */
-(function(){
+(function(){try{
   var rows=["Qwen-0.5B · layer 9","Qwen-0.5B · layer 14","SmolLM2-135M · layer 12","SmolLM2-135M · layer 17"];
   var D=[{emb:[0.4192,0.3464,0.5942,0.4888],full:[0.6514,0.6405,0.7265,0.6643],rnd:[0.3439,0.2782,0.488,0.4008]},
          {emb:[0.2534,0.1903,0.3864,0.3029],full:[0.5544,0.5568,0.5621,0.5273],rnd:[0.1638,0.1143,0.2357,0.184]}];
@@ -1835,10 +2031,10 @@ function hbar(id,rows,o){
       tip(E("rect",{x:x(rn)-2,y:y+3,width:4,height:rh-6,fill:C.red},s),"Untrained copy of L, best layer: R² "+rn.toFixed(3));
       E("text",{x:x(f)+6,y:y+rh/2+4,"font-size":12,"font-weight":600,"class":"wm-ink"},s,f.toFixed(2)+"  (+"+(f-e).toFixed(2)+")");});}
   seg("wm-map-seg",["Ridge","Rotation + scale"],draw);draw(0);
-})();
+}catch(e){if(window.console)console.error(e);}})();
 
 /* ---------- Figure 2: variance split simulator ---------- */
-(function(){
+(function(){try{
   var presets=[["Qwen-0.5B L9",0.4192,0.6514],["Qwen-0.5B L14",0.3464,0.6405],["SmolLM2 L12",0.5942,0.7265],["SmolLM2 L17",0.4888,0.6643]];
   var tI=G("wm-sim-t"),cI=G("wm-sim-c");
   function draw(){var t=+tI.value,c=Math.min(+cI.value,1-t);cI.value=c;var p=1-t-c;
@@ -1853,10 +2049,10 @@ function hbar(id,rows,o){
   tI.addEventListener("input",draw);cI.addEventListener("input",draw);
   seg("wm-sim-seg",presets.map(function(p){return p[0];}),function(i){tI.value=presets[i][1];cI.value=presets[i][2]-presets[i][1];draw();});
   draw();
-})();
+}catch(e){if(window.console)console.error(e);}})();
 
 /* ---------- Figure 3: atlas ---------- */
-(function(){
+(function(){try{
   var pts=[["Qwen2.5-0.5B",0.2216,0.6046],["SmolLM2-360M",0.466,0.5665],["SmolLM2-135M",0.5883,0.5444],["Gemma-3-270M",0.5505,0.51],["Pythia-160M",1.0123,0.4508]];
   var W=680,H=320,L=64,R=30,T=14,B=48,s=S("wm-atlas",W,H,"Scatter: small-model capability against map quality");
   function x(v){return L+(v-0.1)/1.0*(W-L-R);}function y(v){return T+(0.65-v)/0.23*(H-T-B);}
@@ -1867,10 +2063,10 @@ function hbar(id,rows,o){
   pts.forEach(function(p){var c=E("circle",{cx:x(p[1]),cy:y(p[2]),r:7,fill:C.blue,stroke:"var(--bg2,#fff)","stroke-width":1.5},s);
     tip(c,p[0]+": "+p[1].toFixed(3)+" bits/byte, R² "+p[2].toFixed(3));
     var right=p[1]<0.9;E("text",{x:x(p[1])+(right?11:-11),y:y(p[2])+(p[0]==="Gemma-3-270M"?16:-8),"text-anchor":right?"start":"end","font-size":12,"class":"wm-ink"},s,p[0]);});
-})();
+}catch(e){if(window.console)console.error(e);}})();
 
 /* ---------- Figure 4: chains ---------- */
-(function(){
+(function(){try{
   var r2=[["1.5B → 360M  direct",0.6526,C.blue,1],["composed via 0.5B",0.6366,C.orange],["product of steps",0.6452*0.6465,C.grey],
           ["0.5B → 135M  direct",0.6573,C.blue,1],["composed via 360M",0.6491,C.orange],["product of steps",0.6465*0.7301,C.grey],
           ["1.5B → 135M  direct",0.6592,C.blue,1],["composed via 0.5B, 360M",0.6293,C.orange],["product of steps",0.6452*0.6465*0.7301,C.grey]];
@@ -1881,10 +2077,10 @@ function hbar(id,rows,o){
     else hbar("wm-chain",sw.map(function(r,i){var ci=wilson(r[1],86);return{label:r[0],value:r[1]*100,lo:ci[0]*100,hi:ci[1]*100,color:r[2],gap:r[3]&&i>0,text:pct(r[1]),tip:r[0]+": "+pct(r[1])+" of 86 facts, 95% interval "+pct(ci[0])+" to "+pct(ci[1])};}),
       {min:0,max:50,ticks:[0,10,20,30,40,50],unit:"%",labelW:200,label:"Fact swap Qwen-1.5B to SmolLM2-135M, direct versus composed maps"});}
   seg("wm-chain-seg",["Prediction (R²)","Behaviour (fact swap, 1.5B → 135M)"],draw);draw(0);
-})();
+}catch(e){if(window.console)console.error(e);}})();
 
 /* ---------- Figure 5: who solves what ---------- */
-(function(){
+(function(){try{
   var P=[{T:1,S:6,L:35,TS:0,TL:0,SL:24,TSL:4,none:80,n:150},{T:10,S:9,L:18,TS:6,TL:5,SL:12,TSL:13,none:327,n:400}];
   var K=11.5,U=Math.PI*K*K,COL={T:C.grey,S:C.orange,L:C.blue},NAME={T:"tiny (SmolLM2-135M)",S:"small (Qwen-0.5B)",L:"large (Qwen-1.5B)"};
   function lens(a,b,d){if(d>=a+b)return 0;if(d<=Math.abs(a-b))return Math.PI*Math.min(a,b)*Math.min(a,b);
@@ -1908,16 +2104,16 @@ function hbar(id,rows,o){
       E("text",{x:670,y:y,"text-anchor":"end","font-size":13,"font-weight":600,"class":"wm-ink"},s,q[1]);
       E("line",{x1:440,x2:670,y1:y+8,y2:y+8,stroke:C.rule},s);});}
   seg("wm-venn-seg",["MATH (150 problems)","Natural Questions (400)"],draw);draw(0);
-})();
+}catch(e){if(window.console)console.error(e);}})();
 
 /* ---------- Figure 6: loops ---------- */
-hbar("wm-loops",[["no edit",0.21,15.9,27.2,C.grey],["S's own direction",0.065,3.8,10.8,C.blue],["L's direction, mapped into S",0.10,6.6,14.9,C.orange],["random direction",0.37,30.6,43.9,C.red]].map(function(r){
+try{hbar("wm-loops",[["no edit",0.21,15.9,27.2,C.grey],["S's own direction",0.05,2.7,9.0,C.blue],["L's direction, map fitted on the looping texts",0.11,7.4,16.1,C.orange],["L's direction, independent map",0.185,13.7,24.5,C.green],["L's input embeddings only, independent map",0.265,20.9,33.0,"var(--wm-purple)"],["random direction",0.235,18.2,29.8,C.red]].map(function(r){
   return{label:r[0],value:r[1]*100,lo:r[2],hi:r[3],color:r[4],text:pct(r[1]),tip:r[0]+": "+pct(r[1])+" of 200 problems loop; 95% interval "+r[2]+"% to "+r[3]+"%"};}),
-  {min:0,max:50,ticks:[0,10,20,30,40,50],unit:"%",labelW:210,label:"Loop rate after steering against each direction"});
+  {min:0,max:50,ticks:[0,10,20,30,40,50],unit:"%",labelW:300,ref:21,label:"Loop rate after steering against each direction; the dashed line marks no edit"});}catch(e){if(window.console)console.error(e);}
 
 /* ---------- Figure 7: fact swap ---------- */
-(function(){
-  var pairs=[["Qwen-1.5B → Qwen-0.5B",117,[0.3333,0.2735,0.2051,0.1624,0.1111,0.0598,0.0085]],
+(function(){try{
+  var pairs=[ ["Qwen-1.5B → Qwen-0.5B",117,[0.3333,0.2735,0.2051,0.1624,0.1111,0.0598,0.0085]],
              ["Qwen-0.5B → SmolLM2-360M",91,[0.4615,0.3626,0.3077,0.2308,0.1319,0.0659,0]],
              ["SmolLM2-360M → 135M",87,[0.2874,0.2069,0.2184,0.1034,0.1264,0.0805,0.046]],
              ["Qwen-1.5B → SmolLM2-135M",86,[0.3023,0.2209,0.2093,0.186,0.1395,0.1047,0.0349]],
@@ -1930,10 +2126,10 @@ hbar("wm-loops",[["no edit",0.21,15.9,27.2,C.grey],["S's own direction",0.065,3.
       {min:0,max:70,ticks:[0,10,20,30,40,50,60,70],unit:"%",labelW:170,label:"Fact swap accuracy by method for "+p[0]});
     G("wm-swap-read").innerHTML=n+" test facts. Ridge keeps <b>"+Math.round(v[1]/v[0]*100)+"%</b> of the ceiling; subject tokens alone keep <b>"+Math.round(v[3]/v[0]*100)+"%</b>, which is <b>"+Math.round(v[3]/v[1]*100)+"%</b> of what the ridge map transfers.";}
   seg("wm-swap-seg",pairs.map(function(p){return p[0];}),draw);draw(0);
-})();
+}catch(e){if(window.console)console.error(e);}})();
 
 /* ---------- Figure 8: block transplant ---------- */
-(function(){
+(function(){try{
   var B=[[6,7,0.5871,[60.5,-9.7,42.7,38.6],[0.4785,0.6045,0.5104,0.5177]],[12,14,0.5299,[52.4,-283.3,30.1,10.8],[0.4658,0.8767,0.4931,0.5167]],[18,21,0.5367,[41.6,-340.5,-17.3,-6.3],[0.483,0.9766,0.5591,0.5448]]];
   var M=[["linear stand-in (S only)",C.grey],["L's block, strict transplant",C.blue],["L's block, output map refit",C.green],["random block, output map refit",C.red]];
   function draw(i){var b=B[i];
@@ -1941,10 +2137,10 @@ hbar("wm-loops",[["no edit",0.21,15.9,27.2,C.grey],["S's own direction",0.065,3.
       {min:-100,max:100,ticks:[-100,-50,0,50,100],unit:"%",labelW:210,label:"Share of deletion damage recovered by each replacement for block "+b[0]});
     G("wm-tx-read").innerHTML="Block "+b[0]+" of Qwen-0.5B ↔ block "+b[1]+" of Qwen-1.5B. Loss intact <b>0.4075</b>, with the block deleted <b>"+b[2].toFixed(4)+"</b>. 0% = deleted, 100% = original.";}
   seg("wm-tx-seg",["6","12","18"],draw);draw(0);
-})();
+}catch(e){if(window.console)console.error(e);}})();
 
 /* ---------- Figure 9: steering versus rank-1 edit ---------- */
-(function(){
+(function(){try{
   var LOOP=[[3,1],[4,2],[5,1.5]],PROD=[[1,2],[2,3],[0,2.5]],TL=[-1,-1.25,-1],TP=[0,-0.05,0],D=[3,-1],mode=0,sI=G("wm-edit-s");
   function draw(){var sv=+sI.value;G("wm-edit-sv").textContent=sv.toFixed(2);
     var W=680,H=290,L=36,R=14,T=12,B=26,s=S("wm-edit",W,H,"Toy tokens before and after steering or a rank-1 edit");
@@ -1953,19 +2149,19 @@ hbar("wm-loops",[["no edit",0.21,15.9,27.2,C.grey],["S's own direction",0.065,3.
     for(var u=0;u<=4;u++){E("line",{x1:L,x2:W-R,y1:Y(u),y2:Y(u),stroke:C.rule},s);}
     E("defs",{},s).innerHTML='<marker id="wm-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--title,#222)"/></marker>';
     E("line",{x1:X(1),y1:Y(2.5),x2:X(4),y2:Y(1.5),stroke:C.ink,"stroke-width":1.5,"stroke-dasharray":"5 4","marker-end":"url(#wm-ah)"},s);
-    E("text",{x:X(2.6),y:Y(2.1)-8,"font-size":12,"class":"wm-ink"},s,"loop direction d");
+    E("text",{x:X(2.6),y:Y(2.1)-8,"font-size":12,"class":"wm-ink"},s,"loop direction u");
     function put(pts,trig,col,name){pts.forEach(function(p,i){var k=mode===0?-sv:sv*trig[i],q=[p[0]+k*D[0],p[1]+k*D[1]];
       E("circle",{cx:X(p[0]),cy:Y(p[1]),r:6,fill:"none",stroke:col,"stroke-width":1.5,opacity:0.7},s);
       if(Math.abs(k)>0.01)E("line",{x1:X(p[0]),y1:Y(p[1]),x2:X(q[0]),y2:Y(q[1]),stroke:col,"stroke-width":1.2,opacity:0.6},s);
       tip(E("circle",{cx:X(q[0]),cy:Y(q[1]),r:6.5,fill:col,stroke:"var(--bg2,#fff)","stroke-width":1.5},s),
-        name+" token "+(i+1)+(mode===1?": trigger t = "+trig[i].toFixed(2):"")+", moved by "+(Math.abs(k)*Math.sqrt(10)).toFixed(2));});}
+        name+" token "+(i+1)+(mode===1?": trigger \u03c4 = "+trig[i].toFixed(2):"")+", moved by "+(Math.abs(k)*Math.sqrt(10)).toFixed(2));});}
     put(PROD,TP,C.blue,"Productive");put(LOOP,TL,C.orange,"Looping");}
   sI.addEventListener("input",draw);
   seg("wm-edit-seg",["Steering (every token)","Rank-1 edit (trigger)"],function(i){mode=i;draw();});draw();
-})();
+}catch(e){if(window.console)console.error(e);}})();
 
 /* ---------- Figure 10: LP edit ---------- */
-(function(){
+(function(){try{
   var T=[["none",0.2333,1.3622],["×2",0.1833,1.3964],["×4",0.0833,1.5066],["×8",0.0667,2.4139],["×16",0.4,3.4499]],lim=1.3622*1.15;
   var W=680,H=250,L=56,R=56,Tp=16,B=40,s=S("wm-lp-tune",W,H,"Loop rate and early negative log-likelihood by edit strength on the tuning slice");
   var gw=(W-L-R)/T.length;function yl(v){return Tp+(0.5-v)/0.5*(H-Tp-B);}function yr(v){return Tp+(3.6-v)/2.6*(H-Tp-B);}
@@ -1983,13 +2179,13 @@ hbar("wm-loops",[["no edit",0.21,15.9,27.2,C.grey],["S's own direction",0.065,3.
     E("text",{x:cx,y:H-B+31,"text-anchor":"middle","font-size":11,fill:i===0?"var(--text,#666)":ok?C.green:C.red},s,i===0?"baseline":i===2?"chosen":ok?"coherent":"rejected");});
   E("path",{d:path,fill:"none",stroke:C.red,"stroke-width":2},s);
   T.forEach(function(t,i){tip(E("circle",{cx:L+gw*i+gw/2,cy:yr(t[2]),r:5,fill:C.red,stroke:"var(--bg2,#fff)","stroke-width":1.5},s),"Strength "+t[0]+": early NLL "+t[2].toFixed(2)+" (limit "+lim.toFixed(2)+")");});
-  hbar("wm-lp-test",[["no edit",0.21,C.grey,1.4356],["S's own edit",0.085,C.blue,1.6008],["hybrid: S trigger + L direction",0.14,C.green,1.5962],["fully ported from L",0.28,C.orange,1.4176],["random 8 columns",0.605,C.red,1.872]].map(function(r){var ci=wilson(r[1],200);
+  hbar("wm-lp-test",[["no edit",0.21,C.grey,1.4356],["S's own edit",0.085,C.blue,1.6008],["hybrid: S trigger + L direction (looping-text map)",0.14,C.green,1.5962],["fully ported from L",0.28,C.orange,1.4176],["8 random neurons",0.605,C.red,1.872]].map(function(r){var ci=wilson(r[1],200);
     return{label:r[0],value:r[1]*100,lo:ci[0]*100,hi:ci[1]*100,color:r[2],text:pct(r[1]),tip:r[0]+": "+pct(r[1])+" of 200 problems loop; 95% interval "+pct(ci[0])+" to "+pct(ci[1])+"; early NLL "+r[3].toFixed(2)};}),
-    {min:0,max:80,ticks:[0,20,40,60,80],unit:"%",labelW:220,label:"Loop rate on held-out problems after each eight-column edit"});
-})();
+    {min:0,max:80,ticks:[0,20,40,60,80],unit:"%",labelW:300,ref:21,label:"Loop rate on held-out problems after each eight-neuron edit; the dashed line marks no edit"});
+}catch(e){if(window.console)console.error(e);}})();
 
 /* ---------- Figure A: ridge in one dimension ---------- */
-(function(){
+(function(){try{
   var TR=[[1,1.2],[2,1.9],[3,3.2],[4,3.9]],TE=[[5,5.1],[6,5.8]],inp=G("wm-ridge-l");
   function r2(P,w){var m=0,res=0,tot=0;P.forEach(function(p){m+=p[1]/P.length;});P.forEach(function(p){res+=Math.pow(p[1]-w*p[0],2);tot+=Math.pow(p[1]-m,2);});return 1-res/tot;}
   function draw(){var lam=+inp.value,w=30.2/(30+lam);G("wm-ridge-lv").textContent=lam;
@@ -2002,10 +2198,10 @@ hbar("wm-loops",[["no edit",0.21,15.9,27.2,C.grey],["S's own direction",0.065,3.
     TE.forEach(function(p){E("circle",{cx:X(p[0]),cy:Y(p[1]),r:6,fill:"none",stroke:C.orange,"stroke-width":2.5},s);});
     G("wm-ridge-read").innerHTML="w = 30.2 / (30 + "+lam+") = <b>"+w.toFixed(3)+"</b> &nbsp;·&nbsp; training R² <b>"+r2(TR,w).toFixed(3)+"</b> &nbsp;·&nbsp; held-out R² <b>"+r2(TE,w).toFixed(3)+"</b>";}
   inp.addEventListener("input",draw);draw();
-})();
+}catch(e){if(window.console)console.error(e);}})();
 
 /* ---------- Figure B: l1 versus l2 ---------- */
-(function(){
+(function(){try{
   var W=680,H=320,cx=340,cy=160,K=210,s=S("wm-l1",W,H,"An l1 diamond touches a constraint line at a corner; an l2 circle touches it away from the axes");
   function X(v){return cx+v*K;}function Y(v){return cy-v*K;}
   E("line",{x1:X(-0.9),x2:X(0.9),y1:Y(0),y2:Y(0),stroke:C.rule,"stroke-width":1.5},s);E("line",{x1:X(0),x2:X(0),y1:Y(-0.7),y2:Y(0.7),stroke:C.rule,"stroke-width":1.5},s);
@@ -2018,10 +2214,10 @@ hbar("wm-loops",[["no edit",0.21,15.9,27.2,C.grey],["S's own direction",0.065,3.
   E("text",{x:X(-0.5)-10,y:Y(0)-10,"text-anchor":"end","font-size":12,"class":"wm-ink"},s,"ℓ₁: (−0.5, 0)");
   tip(E("circle",{cx:X(-0.4),cy:Y(-0.2),r:6,fill:C.blue},s),"l2 solution (−0.4, −0.2): both neurons");
   E("text",{x:X(-0.4)-12,y:Y(-0.2)+16,"text-anchor":"end","font-size":12,"class":"wm-ink"},s,"ℓ₂: (−0.4, −0.2)");
-})();
+}catch(e){if(window.console)console.error(e);}})();
 
 /* ---------- floating long-form switch (on by default; ?form=short or ?form=long in the URL wins) ---------- */
-(function(){
+(function(){try{
   var KEY="wm-version",on=true;
   try{if(window.localStorage.getItem(KEY)==="short")on=false;}catch(e){}
   try{var q=new URLSearchParams(window.location.search).get("form");
@@ -2037,20 +2233,27 @@ hbar("wm-loops",[["no edit",0.21,15.9,27.2,C.grey],["S's own direction",0.065,3.
     if(on){fig._wmHome.parentNode.insertBefore(fig,fig._wmHome.nextSibling);}else{slot.appendChild(fig);}});}
   var b=document.createElement("button");b.type="button";b.className="wm-fab";b.setAttribute("role","switch");
   b.title="On: the full technical report. Off: a short plain-language article.";
-  b.innerHTML='<span class="wm-sw" aria-hidden="true"></span><span class="wm-fab-t"></span>';
+  b.setAttribute("aria-label","Long form");b.innerHTML='<span class="wm-sw" aria-hidden="true"></span><span class="wm-fab-t" aria-hidden="true"></span>';
   function set(v){on=v;document.documentElement.classList.toggle("wm-short",!on);place();b.setAttribute("aria-checked",on?"true":"false");
-    b.querySelector(".wm-fab-t").textContent="Long form: "+(on?"on":"off");try{window.localStorage.setItem(KEY,on?"full":"short");}catch(e){}}
-  b.addEventListener("click",function(){set(!on);syncUrl();
+    b.querySelector(".wm-fab-t").textContent="Long form: "+(on?"on":"off");}
+  b.addEventListener("click",function(){set(!on);syncUrl();try{window.localStorage.setItem(KEY,on?"full":"short");}catch(e){}
     var c=document.querySelector(".content");if(c)window.scrollTo(0,Math.max(0,c.getBoundingClientRect().top+window.scrollY-16));});
   document.body.appendChild(b);set(on);
-})();
+  function reveal(){var id="";try{id=decodeURIComponent(window.location.hash.slice(1));}catch(e){}
+    var t=id&&document.getElementById(id);if(!t)return;
+    var inArticle=!!t.closest(".wm-article"),inLong=!!t.closest(".wm-long")||!!t.closest(".footnotes")||t.id==="footnotes";
+    if((inArticle&&on)||(inLong&&!on)){set(!on);syncUrl();}
+    if(inArticle||inLong)t.scrollIntoView();}
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",reveal);else reveal();
+  window.addEventListener("hashchange",reveal);
+}catch(e){if(window.console)console.error(e);}})();
 
 /* ---------- section permalinks and § cross-references ---------- */
-(function(){
+(function(){try{
   function linkify(){var content=document.querySelector(".content");if(!content)return;var byNum={};
     Array.prototype.forEach.call(content.querySelectorAll("h2[id],h3[id]"),function(h){
       var m=h.textContent.trim().match(/^(\d+(?:\.\d+)?)[.\s]/);if(m)byNum[m[1]]=h.id;
-      var a=document.createElement("a");a.className="hanchor";a.href="#"+h.id;a.textContent="#";a.title="Permalink to this section";h.appendChild(a);});
+      var a=document.createElement("a");a.className="hanchor";a.href="#"+h.id;a.textContent="#";a.title="Permalink to this section";a.setAttribute("aria-label","Link to section "+h.textContent.trim());h.appendChild(a);});
     var SKIP=/^(PRE|CODE|A|SCRIPT|STYLE|H1|H2|H3|TEXTAREA|BUTTON|SELECT|svg)$/i,REF=/§(\d+(?:\.\d+)?)/g;
     (function walk(node){var kids=node.childNodes;for(var i=0;i<kids.length;i++){var n=kids[i];
       if(n.nodeType===1){if(SKIP.test(n.tagName))continue;if(n.classList&&n.classList.contains("katex"))continue;walk(n);}
@@ -2066,7 +2269,7 @@ hbar("wm-loops",[["no edit",0.21,15.9,27.2,C.grey],["S's own direction",0.065,3.
     block.appendChild(btn);});}
   function boot(){linkify();copyBtn();}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
-})();
+}catch(e){if(window.console)console.error(e);}})();
 })();
 </script>
 {% endraw %}
