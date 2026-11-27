@@ -82,6 +82,18 @@ html.wm-short .wm-detail{display:none}
 .wm-fab[aria-checked=true] .wm-sw{background:#0072B2}
 .wm-fab[aria-checked=true] .wm-sw::after{left:calc(2rem - 1.1rem + 2px)}
 @media print{.wm-fab{display:none}}
+/* Phones: nothing in the post may be wider than the screen (wide tables, equations and code scroll inside
+   their own box), and the switch sits bottom-left, which stays on screen even if the page is wider. */
+@media (max-width:700px){
+  /* position:relative makes each scroll box contain KaTeX's hidden absolutely-positioned copy of the maths */
+  .content table{display:block;max-width:100%;overflow-x:auto;position:relative}
+  .content pre,.content .highlight{max-width:100%;overflow-x:auto}
+  .content .katex-display{max-width:100%;position:relative}
+  .content .katex{position:relative}
+  .wm-fab{right:auto;left:.75rem;bottom:.75rem}
+  .cite::after{display:none}   /* hover cards are hidden but still widen the page; touch screens have no hover */
+  figure.wm{padding:.7rem .6rem .6rem}
+}
 .wm-detail table{display:block;overflow-x:auto}
 .content .language-bibtex{position:relative}
 .wm-copy{position:absolute;top:.4rem;right:.4rem;font-size:.75rem;padding:.15rem .5rem;border-radius:.25rem;border:1px solid var(--border,#ccc);background:var(--bg,#fff);color:var(--title,#222);cursor:pointer}
@@ -143,7 +155,11 @@ that is rewritten layer by layer. We fit a formula, a *map*, that converts one m
 other's. It is solved in one step, the way a line is fitted through points. If the map is good, the
 second question follows: can it carry what the large model has into the small one?
 
-<div class="wm-slot" data-fig="wm-fig-problem" data-cap="Two models read the same text. The map F converts the large model's internal state into the small model's. The question is what survives the trip."></div>
+<div class="wm-slot" data-fig="wm-fig-problem" data-cap="Left: the small model's space. Right: the large model's, which is bigger. Solid arrow: does the small space map onto a part of the large one? Dashed arrow: can what only the large model has (red) be carried back? Dots are maths problems, triangles are facts."></div>
+
+We turned this into five guesses, from modest to bold, and tested each one.
+
+<div class="wm-slot" data-fig="wm-fig-hyp" data-cap="The five guesses. Orange is the small model, blue the large one, grey a tiny one. The star in H4 is a skill the small model lacks."></div>
 
 ### The map works, and half of it is the same word
 {: .no_toc}
@@ -186,6 +202,8 @@ Hand-written weight edits fail in the same way. Inside one model they work: chan
 neurons in one layer cut the small model's repetition from 21% to 8.5%. Copied across from the large
 model, the same kind of edit did nothing. The direction to push carries over. The neurons that decide
 when to push do not, because the large model's neurons have no counterparts in the small one.
+
+<div class="wm-slot" data-fig="wm-lp-test" data-cap="Top: choosing how hard the edit pushes; too hard and the output stops making sense. Bottom: repetition after each 8-neuron edit. The edit copied from the large model does not help."></div>
 
 And nothing made the small model better at maths. Not one problem that it could never solve became
 solvable.
@@ -262,44 +280,35 @@ shows the setting.
 </div>
 
 <figure class="wm wm-sketch" id="wm-fig-problem">
-<svg viewBox="0 0 680 330" role="img" aria-label="Sketch: a small and a large model read the same text; a map F connects their residual streams; the question is what F can carry">
+<svg viewBox="0 0 680 362" role="img" aria-label="Sketch: the small model's space on the left and the large model's larger space on the right. A solid arrow asks whether the small space maps onto part of the large one. A dashed arrow asks whether tasks only the large model handles can be carried back.">
 <defs>
 <filter id="wm-rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/></filter>
 <marker id="wm-sk-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1,1 L9,5 L1,9" fill="none" stroke="var(--title,#222)" stroke-width="1.6"/></marker>
 </defs>
 <g filter="url(#wm-rough)" fill="none" stroke="var(--title,#222)" stroke-width="1.8" stroke-linecap="round">
-<rect x="250" y="12" width="180" height="34" rx="8"/>
-<path d="M300,48 C250,60 190,56 152,76" marker-end="url(#wm-sk-ah)"/>
-<path d="M380,48 C430,58 480,52 520,68" marker-end="url(#wm-sk-ah)"/>
-<rect x="60" y="112" width="120" height="30" rx="5" fill="var(--wm-orange)" fill-opacity=".18"/>
-<rect x="60" y="150" width="120" height="30" rx="5" fill="var(--wm-orange)" fill-opacity=".18"/>
-<rect x="60" y="188" width="120" height="30" rx="5" fill="var(--wm-orange)" fill-opacity=".18"/>
-<rect x="60" y="226" width="120" height="30" rx="5" fill="var(--wm-orange)" fill-opacity=".18"/>
-<rect x="480" y="100" width="150" height="24" rx="5" fill="var(--wm-blue)" fill-opacity=".18"/>
-<rect x="480" y="130" width="150" height="24" rx="5" fill="var(--wm-blue)" fill-opacity=".18"/>
-<rect x="480" y="160" width="150" height="24" rx="5" fill="var(--wm-blue)" fill-opacity=".18"/>
-<rect x="480" y="190" width="150" height="24" rx="5" fill="var(--wm-blue)" fill-opacity=".18"/>
-<rect x="480" y="220" width="150" height="24" rx="5" fill="var(--wm-blue)" fill-opacity=".18"/>
-<rect x="480" y="250" width="150" height="24" rx="5" fill="var(--wm-blue)" fill-opacity=".18"/>
-<path d="M196,108 L196,262" stroke="var(--wm-orange)" stroke-width="3.5"/>
-<path d="M464,96 L464,278" stroke="var(--wm-blue)" stroke-width="3.5"/>
-<path d="M456,186 C390,150 280,150 206,186" stroke-width="2.4" marker-end="url(#wm-sk-ah)"/>
+<ellipse cx="140" cy="185" rx="100" ry="85" fill="var(--wm-orange)" fill-opacity=".16" stroke="var(--wm-orange)" stroke-width="2.2"/>
+<ellipse cx="490" cy="180" rx="165" ry="130" fill="var(--wm-blue)" fill-opacity=".13" stroke="var(--wm-blue)" stroke-width="2.2"/>
+<ellipse cx="425" cy="195" rx="78" ry="66" fill="var(--wm-orange)" fill-opacity=".16" stroke="var(--wm-orange)" stroke-width="2" stroke-dasharray="7 6"/>
+<circle cx="110" cy="160" r="5.5" fill="var(--title,#222)" stroke="none"/><circle cx="150" cy="205" r="5.5" fill="var(--title,#222)" stroke="none"/><path d="M172,145 L179,157 L165,157 Z" fill="var(--title,#222)" stroke="none"/><path d="M104,209 L111,221 L97,221 Z" fill="var(--title,#222)" stroke="none"/><circle cx="400" cy="175" r="5.5" fill="var(--title,#222)" stroke="none"/><circle cx="436" cy="222" r="5.5" fill="var(--title,#222)" stroke="none"/><path d="M457,159 L464,171 L450,171 Z" fill="var(--title,#222)" stroke="none"/><path d="M394,221 L401,233 L387,233 Z" fill="var(--title,#222)" stroke="none"/><circle cx="545" cy="120" r="5.5" fill="var(--wm-red)" stroke="none"/><circle cx="592" cy="190" r="5.5" fill="var(--wm-red)" stroke="none"/><circle cx="556" cy="250" r="5.5" fill="var(--wm-red)" stroke="none"/><path d="M602,133 L609,145 L595,145 Z" fill="var(--wm-red)" stroke="none"/><path d="M520,259 L527,271 L513,271 Z" fill="var(--wm-red)" stroke="none"/>
+<path d="M222,128 C270,96 322,104 362,150" stroke-width="2.4" marker-end="url(#wm-sk-ah)"/>
+<path d="M548,262 C460,338 290,340 192,270" stroke-width="2.2" stroke-dasharray="7 6" marker-end="url(#wm-sk-ah)"/>
 </g>
-<g fill="var(--title,#222)" font-size="15">
-<text x="340" y="34" text-anchor="middle">the same text</text>
-<text x="120" y="100" text-anchor="middle" font-size="16">small model S</text>
-<text x="566" y="90" text-anchor="middle" font-size="16">large model L</text>
-<text x="330" y="146" text-anchor="middle" font-size="21" font-weight="700">F ?</text>
-<text x="120" y="282" text-anchor="middle" font-size="13" fill="var(--text,#666)">blocks = weights</text>
-<text x="555" y="298" text-anchor="middle" font-size="13" fill="var(--text,#666)">blocks = weights</text>
-<text x="206" y="286" font-size="13" fill="var(--wm-orange)">residual</text><text x="206" y="302" font-size="13" fill="var(--wm-orange)">stream</text>
-<text x="454" y="302" text-anchor="end" font-size="13" fill="var(--wm-blue)">residual stream</text>
-<text x="330" y="204" text-anchor="middle" font-size="14">can F carry...</text>
-<text x="330" y="226" text-anchor="middle" font-size="14">states? directions? facts?</text>
-<text x="330" y="246" text-anchor="middle" font-size="14">weight edits? ability?</text>
+<g fill="var(--title,#222)" font-size="14">
+<text x="140" y="86" text-anchor="middle" font-size="16" fill="var(--wm-orange)" font-weight="700">small model's space</text>
+<text x="490" y="36" text-anchor="middle" font-size="16" fill="var(--wm-blue)" font-weight="700">large model's space</text>
+<text x="278" y="62" text-anchor="middle">is the small space</text>
+<text x="278" y="80" text-anchor="middle">part of the large one?</text>
+<text x="425" y="286" text-anchor="middle" font-size="12.5" fill="var(--wm-orange)">where the small model lands</text>
+<text x="600" y="100" text-anchor="middle" font-size="12.5" fill="var(--wm-red)">only the large</text>
+<text x="600" y="115" text-anchor="middle" font-size="12.5" fill="var(--wm-red)">model has these</text>
+<text x="372" y="352" text-anchor="middle">can the rest be carried back?</text>
+</g>
+<g font-size="12.5" fill="var(--text,#666)">
+<circle cx="22" cy="340" r="5.5" fill="var(--title,#222)" stroke="none"/><text x="34" y="344">a maths problem solved</text>
+<path d="M22,350 L29,362 L15,362 Z" fill="var(--title,#222)" stroke="none"/><text x="34" y="361" dy="-1">a fact known</text>
 </g>
 </svg>
-<figcaption><b>Figure 1.</b> Both models read the same text. Each carries a vector per token through its blocks (the residual stream). $F$ is a map from $L$'s stream to $S$'s. The experiments ask which of the listed things survive the trip.</figcaption>
+<figcaption><b>Figure 1.</b> Each model has a space of internal states, and the large model's is bigger. The first question (solid arrow) is whether the small model's space maps onto a part of the large model's. The second (dashed arrow) is whether what lies outside that part, such as the problems and facts only the large model handles, can be carried back into the small model. The marks stand for tasks in two domains, and the answer turns out to differ between them (§5.2).</figcaption>
 </figure>
 
 ### 1.3 Hypotheses
@@ -336,7 +345,7 @@ tests them: whether $F$ relates the two models' *computation*, so that a block o
 and whether a sparse weight edit found in $L$ can be carried into $S$.
 </div>
 
-<figure class="wm wm-sketch">
+<figure class="wm wm-sketch" id="wm-fig-hyp">
 <svg viewBox="0 0 680 190" role="img" aria-label="Five sketches, one per hypothesis: related regions, a map, containment, ability transfer, and chained maps">
 <g filter="url(#wm-rough)" fill="none" stroke="var(--title,#222)" stroke-width="1.8" stroke-linecap="round"><path d="M136,20 L136,180" stroke="var(--border,#ddd)"/><path d="M272,20 L272,180" stroke="var(--border,#ddd)"/><path d="M408,20 L408,180" stroke="var(--border,#ddd)"/><path d="M544,20 L544,180" stroke="var(--border,#ddd)"/><circle cx="50" cy="96" r="28" fill="var(--wm-orange)" fill-opacity=".2" stroke="var(--wm-orange)"/><circle cx="84" cy="96" r="36" fill="var(--wm-blue)" fill-opacity=".2" stroke="var(--wm-blue)"/><circle cx="168" cy="100" r="17" fill="var(--wm-orange)" fill-opacity=".2" stroke="var(--wm-orange)"/><circle cx="238" cy="100" r="24" fill="var(--wm-blue)" fill-opacity=".2" stroke="var(--wm-blue)"/><path d="M214,94 C202,84 194,84 186,92" marker-end="url(#wm-sk-ah)"/><circle cx="340" cy="96" r="42" fill="var(--wm-blue)" fill-opacity=".2" stroke="var(--wm-blue)"/><circle cx="330" cy="104" r="18" fill="var(--wm-orange)" fill-opacity=".2" stroke="var(--wm-orange)"/><circle cx="440" cy="104" r="17" fill="var(--wm-orange)" fill-opacity=".2" stroke="var(--wm-orange)"/><circle cx="510" cy="104" r="24" fill="var(--wm-blue)" fill-opacity=".2" stroke="var(--wm-blue)"/><path d="M488,92 C476,70 462,70 452,86" marker-end="url(#wm-sk-ah)"/><path d="M510,94 l3,7 l8,1 l-6,5 l2,8 l-7,-4 l-7,4 l2,-8 l-6,-5 l8,-1 z" fill="var(--wm-red)" stroke="var(--wm-red)"/><circle cx="656" cy="108" r="17" fill="var(--wm-blue)" fill-opacity=".2" stroke="var(--wm-blue)"/><circle cx="612" cy="108" r="12" fill="var(--wm-orange)" fill-opacity=".2" stroke="var(--wm-orange)"/><circle cx="572" cy="108" r="8" fill="var(--wm-grey)" fill-opacity=".3" stroke="var(--wm-grey)"/><path d="M638,108 L627,108" marker-end="url(#wm-sk-ah)"/><path d="M599,108 L582,108" marker-end="url(#wm-sk-ah)"/><path d="M652,88 C628,58 590,58 572,96" stroke-dasharray="5 5" marker-end="url(#wm-sk-ah)"/></g>
 <g fill="var(--title,#222)"><text x="68" y="26" text-anchor="middle" font-size="15" font-weight="700">H1 · related</text><text x="68" y="176" text-anchor="middle" font-size="12.5" fill="var(--text,#666)">S and L overlap</text><text x="204" y="26" text-anchor="middle" font-size="15" font-weight="700">H2 · a map</text><text x="204" y="176" text-anchor="middle" font-size="12.5" fill="var(--text,#666)">F : L → S</text><text x="340" y="26" text-anchor="middle" font-size="15" font-weight="700">H3 · contained</text><text x="340" y="176" text-anchor="middle" font-size="12.5" fill="var(--text,#666)">S inside L</text><text x="476" y="26" text-anchor="middle" font-size="15" font-weight="700">H4 · ability moves</text><text x="476" y="176" text-anchor="middle" font-size="12.5" fill="var(--text,#666)">L's skill → S ?</text><text x="612" y="26" text-anchor="middle" font-size="15" font-weight="700">H5 · chains</text><text x="612" y="176" text-anchor="middle" font-size="12.5" fill="var(--text,#666)">chain = direct ?</text><text x="200" y="78" text-anchor="middle" font-size="15" font-weight="700">F</text><text x="470" y="64" text-anchor="middle" font-size="15" font-weight="700">?</text><text x="612" y="56" text-anchor="middle" font-size="12">direct</text></g>
