@@ -1,5 +1,6 @@
 ---
 title: "Everything You've Ever Wanted to Know About Coffee | Chandler Graf | TEDxACU"
+description: "Notes from Chandler Graf's TEDx talk on coffee: washed vs fermented processing, how altitude shapes flavour, and what roasting does to the bean."
 permalink: /notes/coffee-everything
 tags: [video, ted-talk, coffee]
 source: "https://www.youtube.com/watch?v=N8meCjVsJWI"

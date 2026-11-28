@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "Attachments to desires"
+description: "Reflections on desire, attachment and suffering: desires themselves aren't the problem, our attachment to them is."
 date: 2025-12-25
 categories: writing
 tags: [writing, attachments, life, buddhism, journal, meaning-of-life]

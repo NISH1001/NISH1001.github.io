@@ -1,5 +1,6 @@
 ---
 title: "Surfaces and Essences: Analogy as the Fuel and Fire of Thinking"
+description: "Reading notes on Douglas Hofstadter's Surfaces and Essences: analogy as the engine of thought, and how words like 'coffee' or 'mother' shift meaning with context."
 permalink: /notes/analogy-thinking
 categories: notes
 tags: [book, psychology, language, mental-model]

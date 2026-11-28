@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "Vipassana Retreat II"
+description: "A journal of my second 10-day Vipassana meditation retreat, at Dhamma Pakasa in Illinois in March 2026, written the night after leaving."
 date: 2026-03-19
 categories: writing
 tags: writing, meditation, buddhism

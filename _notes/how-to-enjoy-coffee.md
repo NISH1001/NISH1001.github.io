@@ -1,5 +1,6 @@
 ---
 title: "How to enjoy coffee"
+description: "Highlights from a Psyche guide to enjoying coffee: choosing high-quality beans, single-origin vs blends, and how roast profiles shape flavour."
 permalink: /notes/coffee-enjoy
 tags: [article, coffee]
 source: "https://psyche.co/guides/good-coffee-is-like-a-fine-wine-start-with-high-quality-beans"

@@ -1,5 +1,6 @@
 ---
 title: "The God Virus - Darrel Ray"
+description: "Reflections on Darrel Ray's The God Virus from a lifelong atheist: growing up without belief, and learning to separate religion from culture."
 permalink: /notes/the-god-virus
 tags: [book, religion, atheism, philosophy]
 author: "Darrel Ray"

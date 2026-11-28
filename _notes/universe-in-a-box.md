@@ -1,5 +1,6 @@
 ---
 title: "The Universe in a Box"
+description: "Thoughts and notes on Andrew Pontzen's The Universe in a Box: how weather and cosmological simulations work, in a book I rated 2.5/5."
 permalink: /notes/universe-in-a-box
 tags: [book, simulation, universe, cosmology]
 author: "Andrew Pontzen"

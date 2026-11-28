@@ -1,5 +1,6 @@
 ---
 title: "Ayurvedic Oils"
+description: "Which Ayurvedic oil goes where, and how: a dosha-by-dosha reference (vata, kapha, pitta) starting with abhyanga, written with a vata constitution in mind."
 permalink: /notes/ayurvedic-oils
 tags: [notes, ayurveda, medicine, health, vata, pitta, kapha]
 started_on: "September 12th, 2026"

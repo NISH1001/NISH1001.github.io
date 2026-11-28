@@ -1,5 +1,6 @@
 ---
 title: "Everything Is Tuberculosis"
+description: "Thoughts and notes on John Green's Everything Is Tuberculosis: Henry's story, and why a curable disease persists along lines of wealth and racism."
 tags: [book, completed, history]
 author: "John Green"
 completed_on: "July 12th, 2026"

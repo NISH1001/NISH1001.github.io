@@ -6,6 +6,7 @@ last_modified_at: 2026-11-16 12:00:00 -0600
 categories: research
 tags: research llm interpretability activation-steering guardrails probes representation-engineering few-shot
 subtitle: "A few-shot, training-free adapter that detects a concept from a frozen model's own layers and steers generation along a closely related direction, with interactive figures over real GPT-2, Qwen2.5-0.5B and gemma-2-2b runs."
+description: "ConceptGate: a few-shot, training-free adapter that detects a concept in a frozen language model's layers and steers generation along a related direction."
 image: img/posts/conceptgate-card.png
 comments: false
 published: true

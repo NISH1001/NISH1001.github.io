@@ -1,5 +1,6 @@
 ---
 title: "Caffeine - A vitamin-like nutrient, or adaptogen"
+description: "Notes on Ray Peat's article on caffeine as a vitamin-like nutrient or adaptogen, plus the Hacker News discussion: nutrients, hormesis and metabolism."
 permalink: /notes/caffeine-adaptogen
 tags: [article, coffee, nutrition, article]
 author: "Ray Peat"

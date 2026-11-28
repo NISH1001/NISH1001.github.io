@@ -1,5 +1,6 @@
 ---
 title: "The Desire to Be Loved"
+description: "Takeaways from a video essay on the desire to be loved: why we hide to be loved, why worship isn't love, and why conflict can be a form of intimacy."
 permalink: /notes/desire-to-be-loved
 tags: [video, philosophy, love, attachments]
 source: "https://www.youtube.com/watch?v=00s2jpgU6ic"

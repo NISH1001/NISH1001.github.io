@@ -1,5 +1,6 @@
 ---
 title: "Anathem - Neal Stephenson"
+description: "Reading notes on Neal Stephenson's Anathem: its invented vocabulary, parallel universes, and two big themes, objective truth and long-term thinking."
 permalink: /notes/anathem
 tags: [book, sci-fi, philosophy]
 author: "Neal Stephenson"

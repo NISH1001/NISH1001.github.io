@@ -1,5 +1,6 @@
 ---
 title: "Stories of Your Life and Other Stories - Ted Chiang"
+description: "Notes on Ted Chiang's story collection: Story of Your Life, Understand, Tower of Babylon, and Hell Is the Absence of God."
 permalink: /notes/stories-of-your-life
 tags: [book, sci-fi]
 author: "Ted Chiang"

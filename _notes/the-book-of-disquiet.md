@@ -1,5 +1,6 @@
 ---
 title: "The Book of Disquiet"
+description: "Personal reflections on Fernando Pessoa's The Book of Disquiet: fragments on solitude, weariness and existential loneliness that felt uncomfortably familiar."
 permalink: /notes/book-of-disquiet
 tags: [book, philosophy, solitude, self, existential]
 author: "Fernando Pessoa"

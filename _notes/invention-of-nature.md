@@ -1,5 +1,6 @@
 ---
 title: "The Invention of Nature"
+description: "Thoughts and notes on Andrea Wulf's The Invention of Nature, a biography of Alexander von Humboldt and his vision of nature as one connected whole."
 permalink: /notes/invention-of-nature
 tags: [book, history, biography]
 author: "Andrea Wulf"
