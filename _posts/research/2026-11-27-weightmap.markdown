@@ -473,7 +473,7 @@ Qwen2.5-0.5B-Instruct and $L$ is Qwen2.5-1.5B-Instruct, written Qwen-0.5B and Qw
 
 <div class="wm-detail" markdown="1">
 **Checkpoints and hardware.** All models are the public Hugging Face checkpoints, run in bfloat16 on one
-laptop (Apple M3 Max, 36 GB) through PyTorch MPS. The base SmolLM2-135M is used for the loop and edit
+MacBook through PyTorch MPS. The base SmolLM2-135M is used for the loop and edit
 experiments (§5.3, §6.4); its Instruct variant is used once, in §5.2, because the base model has no chat
 template.
 
