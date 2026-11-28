@@ -1,0 +1,28 @@
+---
+layout: null
+permalink: /llms.txt
+sitemap: false
+---
+# {{ site.title }}
+
+> Personal site of {{ site.heading }}: research write-ups on language models, long-form writing, and reading notes. {{ site.description }}
+
+Author: {{ site.heading }} ({{ site.url }}/about/){% if site.orcid %}, ORCID https://orcid.org/{{ site.orcid }}{% endif %}
+
+## Research
+{% assign research = site.posts | where_exp: "p", "p.categories contains 'research'" %}{% for p in research %}
+- [{{ p.title }}]({{ site.url }}{{ p.url }}): {{ p.description | default: p.subtitle | strip_html | normalize_whitespace }}{% endfor %}
+
+## Writing
+{% for p in site.posts %}{% unless p.categories contains 'research' %}
+- [{{ p.title }}]({{ site.url }}{{ p.url }}){% assign d = p.description | default: p.subtitle %}{% if d %}: {{ d | strip_html | normalize_whitespace }}{% endif %}{% endunless %}{% endfor %}
+
+## Notes
+{% assign notes = site.notes | sort: "date" | reverse %}{% for n in notes %}
+- [{{ n.title }}]({{ site.url }}{{ n.url }}){% if n.description %}: {{ n.description | strip_html | normalize_whitespace }}{% endif %}{% endfor %}
+
+## Optional
+
+- [About]({{ site.url }}/about/)
+- [Atom feed]({{ site.url }}/feed.xml)
+- [Sitemap]({{ site.url }}/sitemap.xml)

@@ -44,7 +44,6 @@
 {%- capture seo_same_as -%}
   {%- if site.github_username -%}https://github.com/{{ site.github_username }}|{%- endif -%}
   {%- if site.linkedin_username -%}https://www.linkedin.com/in/{{ site.linkedin_username }}|{%- endif -%}
-  {%- if site.twitter_username -%}https://twitter.com/{{ site.twitter_username }}|{%- endif -%}
   {%- if site.orcid -%}https://orcid.org/{{ site.orcid }}|{%- endif -%}
   {%- if site.google_scholar -%}{{ site.google_scholar }}|{%- endif -%}
 {%- endcapture -%}
@@ -90,10 +89,6 @@
     {%- endif %}
     <meta name="twitter:title" content="{{ page.title | default: site.title | escape_once }}">
     <meta name="twitter:description" content="{{ seo_desc | escape_once }}">
-    {%- if site.twitter_username %}
-    <meta name="twitter:site" content="@{{ site.twitter_username }}">
-    <meta name="twitter:creator" content="@{{ site.twitter_username }}">
-    {%- endif -%}
 
     {%- if page.url == "/" or page.url == "/about/" -%}
     {%- for seo_profile in seo_same_as %}

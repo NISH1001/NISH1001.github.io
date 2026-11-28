@@ -144,3 +144,4 @@ exclude:
 jekyll_tidy:
   exclude:
     - "feed.xml"
+    - "llms.txt"

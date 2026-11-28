@@ -4,7 +4,7 @@ title:  "AOC-2018-Day-3: No Matter How You Slice It."
 date:   2018-12-06 00:01:00 +0545
 last_edited_on:   2018-12-06 00:03:20 +0545
 categories: programming
-tags: programming numpy python competetion
+tags: programming numpy python competition
 subtitle: "I have tried solving the problem using numpy and its vectorization task."
 comments: true
 header-img: "img/post-headers/2018-12-06-aoc-18.png"
