@@ -2,34 +2,13 @@
 <html lang="en">
 
 <head>
+    <meta charset="utf-8">
     <meta content="width=device-width, initial-scale=1" name="viewport" />
-    <meta content="{{ site.title | default: site.heading }}" property="og:site_name" />
-    <meta content="{{ page.subtitle | default: site.description | default: 'A Jekyll Garden site' }}" property="og:description">
-    <meta content="{{ site.url }}/about/" property="article:author">
-    {%- if page.image or site.og_image -%}
-    <meta property="og:image" content="{{ site.url }}{{ site.baseurl }}/{{ page.image | default: site.og_image }}">
-    <meta name="twitter:card" content="summary_large_image">
-    {%- endif -%}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
-    {%- if page.title -%}
-    <meta content="{{ page.title }}" property="og:title">
-    <meta content="article" property="og:type">
-    <meta content="{{ site.url }}{{ page.url }}" property="og:url">
-    {%- if page.date -%}
-    <meta content="{{ page.date | date_to_xmlschema }}" property="article:published_time">
-    {%- endif -%}
-    {%- if page.last_modified_at -%}
-    <meta content="{{ page.last_modified_at | date_to_xmlschema }}" property="article:modified_time">
-    <meta content="{{ page.last_modified_at | date_to_xmlschema }}" property="og:updated_time">
-    {%- endif -%}
-    {%- else -%}
-    <meta content="website" property="og:type">
-    <meta content="{{ site.url }}{{ page.url }}" property="og:url">
-    {%- endif -%}
-
-    <title>{%- if page.title -%}{{ page.title }} - {%- endif -%}{{ site.heading }}</title>
+    <title>{%- if page.title -%}{{ page.title | escape_once }}{{ " - " }}{%- endif -%}{{ site.heading }}</title>
+    {% include seo.html %}
     <link rel="canonical" href="{{site.url}}{{page.url}}" />
     {%- if site.apple_touch_icon -%}
     <link rel="apple-touch-icon" href="{{ site.baseurl }}{{ site.apple_touch_icon }}">
@@ -54,7 +33,7 @@
         {%- endif -%}
     <![endif]-->
     <!--<link href="/assets/css/prism.css" rel="stylesheet" />-->
-    <link rel="alternate" type="application/rss+xml" href="{{ site.url }}/feed.xml">
+    <link rel="alternate" type="application/atom+xml" title="{{ site.title | escape_once }}" href="{{ site.url }}/feed.xml">
 
     {%- include analytics.html -%}
 </head>

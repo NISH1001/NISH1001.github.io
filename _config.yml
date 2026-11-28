@@ -12,8 +12,15 @@ twitter_username: nishparadox
 github_username: NISH1001
 linkedin_username: nishparadox
 
-# Google Analytics (keeping for stats)
-google_tracking_id: UA-63014279-2
+# Search / scholar identity (all optional; read by _includes/seo.html)
+orcid: "0009-0003-6948-1463"
+google_scholar: "https://scholar.google.com/citations?user=a5JbCv0AAAAJ"
+# og_image: "img/..."                    # default social card for pages without one
+# google_site_verification: ""           # Search Console "HTML tag" content value
+# bing_site_verification: ""             # Bing Webmaster "meta tag" content value
+
+# Google Analytics: set to the GA4 Measurement ID (G-XXXXXXXXXX). Unset = no tracking script.
+google_tracking_id: G-WQ916EXSCY
 
 # Jekyll Garden Preferences
 preferences:

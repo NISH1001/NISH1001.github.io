@@ -1,9 +1,9 @@
 <div class="post-meta">
   <div class="post-meta-line">
     {% if page.published_date %}
-      <span class="post-date">{{ page.published_date | date: "%B %d, %Y" }}</span>
+      <span class="post-date"><time datetime="{{ page.published_date | date: "%Y-%m-%d" }}">{{ page.published_date | date: "%B %d, %Y" }}</time></span>
     {% elsif page.date and page.content-type == "post" %}
-      <span class="post-date">{{ page.date | date: "%B %d, %Y" }}</span>
+      <span class="post-date"><time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%B %d, %Y" }}</time></span>
     {% endif %}
 
     {% if page.last_modified_at %}

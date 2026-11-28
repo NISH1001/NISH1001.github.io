@@ -1,0 +1,147 @@
+{%- comment -%}
+  Search / social / scholar metadata for every page that uses _layouts/post.html.
+  Emits head tags only; nothing here affects what the page looks like.
+
+  Per-page front matter it reads (all optional):
+    description   search snippet; falls back to subtitle, then the excerpt, then site.description
+    image         social card; falls back to header-img, then site.og_image
+    last_modified_at / last_edited_on
+    authors       list of names for research posts; defaults to site.heading
+    pdf           path or URL of a PDF version (research posts; used by Google Scholar)
+
+  Note: `page.author` is deliberately NOT used. On notes it is the author of the book.
+{%- endcomment -%}
+
+{%- assign seo_is_article = false -%}
+{%- if page.collection == "posts" or page.collection == "notes" -%}{%- assign seo_is_article = true -%}{%- endif -%}
+{%- assign seo_is_research = false -%}
+{%- if page.categories contains "research" -%}{%- assign seo_is_research = true -%}{%- endif -%}
+
+{%- assign seo_url = page.url | prepend: site.url -%}
+
+{%- assign seo_desc = page.description | default: page.subtitle -%}
+{%- if seo_desc == nil and seo_is_article -%}
+  {%- assign seo_desc = page.excerpt | strip_html | normalize_whitespace | truncate: 160 -%}
+{%- endif -%}
+{%- if seo_desc == nil or seo_desc == "" -%}
+  {%- assign seo_desc = site.description | default: "A Jekyll Garden site" -%}
+{%- endif -%}
+{%- assign seo_desc = seo_desc | strip_html | normalize_whitespace -%}
+
+{%- assign seo_image = page.image | default: page["header-img"] | default: site.og_image -%}
+{%- if seo_image -%}
+  {%- assign seo_image = seo_image | remove: '"' | strip -%}
+  {%- unless seo_image contains "://" -%}
+    {%- assign seo_image = seo_image | prepend: "/" | replace: "//", "/" | prepend: site.baseurl | prepend: site.url -%}
+  {%- endunless -%}
+{%- endif -%}
+
+{%- assign seo_modified = page.last_modified_at | default: page.last_edited_on -%}
+
+{%- assign seo_authors = page.authors -%}
+{%- unless seo_authors -%}{%- assign seo_authors = site.heading | split: "|" -%}{%- endunless -%}
+
+{%- capture seo_same_as -%}
+  {%- if site.github_username -%}https://github.com/{{ site.github_username }}|{%- endif -%}
+  {%- if site.linkedin_username -%}https://www.linkedin.com/in/{{ site.linkedin_username }}|{%- endif -%}
+  {%- if site.twitter_username -%}https://twitter.com/{{ site.twitter_username }}|{%- endif -%}
+  {%- if site.orcid -%}https://orcid.org/{{ site.orcid }}|{%- endif -%}
+  {%- if site.google_scholar -%}{{ site.google_scholar }}|{%- endif -%}
+{%- endcapture -%}
+{%- assign seo_same_as = seo_same_as | strip | split: "|" -%}
+
+{%- capture seo_person -%}
+{"@type":"Person","name":{{ site.heading | jsonify }},"url":{{ site.url | append: "/about/" | jsonify }}{%- if seo_same_as.size > 0 -%},"sameAs":{{ seo_same_as | jsonify }}{%- endif -%}}
+{%- endcapture -%}
+
+    <meta name="description" content="{{ seo_desc | escape_once }}">
+    <meta name="author" content="{{ site.heading | escape_once }}">
+    {%- if site.google_site_verification %}
+    <meta name="google-site-verification" content="{{ site.google_site_verification }}">
+    {%- endif -%}
+    {%- if site.bing_site_verification %}
+    <meta name="msvalidate.01" content="{{ site.bing_site_verification }}">
+    {%- endif %}
+
+    <meta property="og:site_name" content="{{ site.title | default: site.heading | escape_once }}">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:title" content="{{ page.title | default: site.title | escape_once }}">
+    <meta property="og:description" content="{{ seo_desc | escape_once }}">
+    <meta property="og:url" content="{{ seo_url }}">
+    {%- if seo_is_article %}
+    <meta property="og:type" content="article">
+    <meta property="article:author" content="{{ site.url }}/about/">
+    {%- if page.date %}
+    <meta property="article:published_time" content="{{ page.date | date_to_xmlschema }}">
+    {%- endif -%}
+    {%- if seo_modified %}
+    <meta property="article:modified_time" content="{{ seo_modified | date_to_xmlschema }}">
+    <meta property="og:updated_time" content="{{ seo_modified | date_to_xmlschema }}">
+    {%- endif -%}
+    {%- else %}
+    <meta property="og:type" content="website">
+    {%- endif -%}
+    {%- if seo_image %}
+    <meta property="og:image" content="{{ seo_image }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="{{ seo_image }}">
+    {%- else %}
+    <meta name="twitter:card" content="summary">
+    {%- endif %}
+    <meta name="twitter:title" content="{{ page.title | default: site.title | escape_once }}">
+    <meta name="twitter:description" content="{{ seo_desc | escape_once }}">
+    {%- if site.twitter_username %}
+    <meta name="twitter:site" content="@{{ site.twitter_username }}">
+    <meta name="twitter:creator" content="@{{ site.twitter_username }}">
+    {%- endif -%}
+
+    {%- if page.url == "/" or page.url == "/about/" -%}
+    {%- for seo_profile in seo_same_as %}
+    <link rel="me" href="{{ seo_profile }}">
+    {%- endfor -%}
+    {%- endif -%}
+
+    {%- if seo_is_research %}
+    <!-- Google Scholar -->
+    <meta name="citation_title" content="{{ page.title | escape_once }}">
+    {%- for seo_author in seo_authors %}
+    <meta name="citation_author" content="{{ seo_author | escape_once }}">
+    {%- endfor %}
+    <meta name="citation_publication_date" content="{{ page.date | date: '%Y/%m/%d' }}">
+    <meta name="citation_online_date" content="{{ page.date | date: '%Y/%m/%d' }}">
+    <meta name="citation_language" content="en">
+    <meta name="citation_abstract_html_url" content="{{ seo_url }}">
+    <meta name="citation_fulltext_html_url" content="{{ seo_url }}">
+    {%- if page.pdf -%}
+    {%- assign seo_pdf = page.pdf -%}
+    {%- unless seo_pdf contains "://" -%}
+      {%- assign seo_pdf = seo_pdf | prepend: "/" | replace: "//", "/" | prepend: site.baseurl | prepend: site.url -%}
+    {%- endunless %}
+    <meta name="citation_pdf_url" content="{{ seo_pdf }}">
+    {%- endif -%}
+    {%- endif -%}
+
+    {%- if seo_is_article -%}
+    {%- assign seo_type = "BlogPosting" -%}
+    {%- if page.collection == "notes" -%}{%- assign seo_type = "Article" -%}{%- endif -%}
+    {%- if seo_is_research -%}{%- assign seo_type = "ScholarlyArticle" -%}{%- endif -%}
+    {%- assign seo_keywords = page.tags | join: ", " | replace: ",,", "," %}
+    <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"{{ seo_type }}","headline":{{ page.title | jsonify }},"description":{{ seo_desc | jsonify }},"url":{{ seo_url | jsonify }},"mainEntityOfPage":{{ seo_url | jsonify }},"inLanguage":"en"
+    {%- if page.date -%},"datePublished":{{ page.date | date_to_xmlschema | jsonify }}{%- endif -%}
+    {%- if seo_modified -%},"dateModified":{{ seo_modified | date_to_xmlschema | jsonify }}{%- elsif page.date -%},"dateModified":{{ page.date | date_to_xmlschema | jsonify }}{%- endif -%}
+    {%- if seo_image -%},"image":{{ seo_image | jsonify }}{%- endif -%}
+    {%- if seo_keywords != "" -%},"keywords":{{ seo_keywords | jsonify }}{%- endif -%}
+    {%- if page.authors -%},"author":[{%- for seo_author in page.authors -%}{"@type":"Person","name":{{ seo_author | jsonify }}}{%- unless forloop.last -%},{%- endunless -%}{%- endfor -%}]
+    {%- else -%},"author":{{ seo_person }}{%- endif -%}
+    ,"publisher":{{ seo_person }}}
+    </script>
+    {%- elsif page.url == "/" %}
+    <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"WebSite","name":{{ site.title | jsonify }},"url":{{ site.url | append: "/" | jsonify }},"description":{{ site.description | jsonify }},"inLanguage":"en","author":{{ seo_person }}}
+    </script>
+    {%- elsif page.url == "/about/" %}
+    <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"ProfilePage","url":{{ seo_url | jsonify }},"mainEntity":{{ seo_person }}}
+    </script>
+    {%- endif %}
