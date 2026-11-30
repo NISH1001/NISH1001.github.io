@@ -1808,7 +1808,7 @@ algorithm's internals — masks, scalars, drops — this is what a user actually
     var g=GUIDE[i]; if(!g) return;
     var el=$('sim-guide');
     el.className = 'sim-guide' + (i===GUIDE.length-1 ? ' done' : '');
-    el.innerHTML = '<span class="gn">'+g[0]+'/4</span><span>'+g[1]+'</span>';
+    el.innerHTML = '<span class="gn">'+g[0]+'&#47;4</span><span>'+g[1]+'</span>';
     root.querySelectorAll('.pulse').forEach(function(n){ n.classList.remove('pulse'); });
     if(g[2]){ var tgt=$(g[2]); if(tgt) tgt.classList.add('pulse'); }
     else { root.querySelectorAll('[data-seg]').forEach(function(n){ n.classList.add('pulse'); }); }

@@ -4572,7 +4572,7 @@ function cgEffN(){
     Ns.forEach(function(n,i){s+='<text x="'+X(i)+'" y="'+(H-B+14)+'" font-size="9" text-anchor="middle" fill="currentColor" opacity="0.82">'+n+'</text>';});
     s+='<text x="'+(L+pw/2)+'" y="'+(H-3)+'" font-size="10" text-anchor="middle" fill="currentColor" opacity="0.92" font-weight="700">N examples / class</text>';
     s+='<text x="13" y="'+(T+ph/2)+'" font-size="10" text-anchor="middle" fill="currentColor" opacity="0.92" font-weight="700" transform="rotate(-90 13 '+(T+ph/2)+')">held-out AUC</text>';
-    S.forEach(function(se){s+='<polyline points="'+se.v.map(function(a,i){return X(i)+','+Y(a);}).join(' ')+'" fill="none" stroke="'+se.c+'" stroke-width="2.2"'+(se.dash?' stroke-dasharray="5 3"':'')+'/>';
+    S.forEach(function(se){s+='<polyline points="'+se.v.map(function(a,i){return X(i)+','+Y(a);}).join(' ')+'" fill="none" stroke="'+se.c+'" stroke-width="2.2"'+(se.dash?' stroke-dasharray="5 3"':'')+' />';
       se.v.forEach(function(a,i){s+='<circle cx="'+X(i)+'" cy="'+Y(a)+'" r="3" fill="'+se.c+'" data-tip="'+se.n+' · N='+Ns[i]+' · AUC '+a.toFixed(3)+'"/>';});});
     cgEl("cgen-svg").innerHTML=s; cgWireTips(cgEl("cgen-svg"));
     cgEl("cgen-out").innerHTML=S.map(function(se){return '<span style="color:'+se.c+';font-weight:600">'+(se.dash?'– –':'——')+' '+se.n+'</span>';}).join(' &nbsp; ');
@@ -4717,7 +4717,7 @@ function cgScaleCost(){
     s+='<text x="14" y="'+(T+ph/2)+'" font-size="10" text-anchor="middle" fill="currentColor" opacity="0.92" font-weight="700" transform="rotate(-90 14 '+(T+ph/2)+')">'+ylab+'</text>';
     var series=[{n:"LoRA — fine-tune per concept",c:CG_AMB,dash:1,v:C.lora},
                 {n:"linear-probe bank",c:CG_RED,dash:0,v:C.pr},{n:"ConceptGate bank",c:CG_BLUE,dash:0,v:C.cg}];
-    series.forEach(function(se){s+='<polyline points="'+se.v.map(function(p){return X(p.k)+','+Y(p.v);}).join(' ')+'" fill="none" stroke="'+se.c+'" stroke-width="2.2"'+(se.dash?' stroke-dasharray="6 3"':'')+'/>';
+    series.forEach(function(se){s+='<polyline points="'+se.v.map(function(p){return X(p.k)+','+Y(p.v);}).join(' ')+'" fill="none" stroke="'+se.c+'" stroke-width="2.2"'+(se.dash?' stroke-dasharray="6 3"':'')+' />';
       se.v.forEach(function(p){s+='<circle cx="'+X(p.k)+'" cy="'+Y(p.v)+'" r="2.6" fill="'+se.c+'" data-tip="'+se.n+' · K='+p.k+' · '+_cgScaleFmt(metric,p.v)+'"/>';});});
     cgEl("cgsc-svg").innerHTML=s; cgWireTips(cgEl("cgsc-svg"));
     var f=function(v){return _cgScaleFmt(metric,v);};

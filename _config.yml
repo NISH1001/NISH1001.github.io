@@ -42,17 +42,17 @@ css_file: "/assets/css/style.css"
 # Menu Items
 menu:
   - title: "Notes"
-    url: "/notes"
+    url: "/notes/"
   - title: "Writing"
-    url: "/writing"
+    url: "/writing/"
   - title: "Research"
-    url: "/research"
+    url: "/research/"
   - title: "Ephemera"
-    url: "/ephemera"
+    url: "/ephemera/"
   - title: "Tags"
-    url: "/tags"
+    url: "/tags/"
   - title: "About"
-    url: "/about"
+    url: "/about/"
 
 # Footer
 footer:
