@@ -443,9 +443,9 @@ and whether a sparse weight edit found in $L$ can be transferred into $S$.
 
 <div class="wm-tech" markdown="1">
 Weight-space programming starts with Takehi et al. <span class="cite" data-ref="Takehi, R., Teoh, J., Zhang, A., &amp; Khattab, O. (2026). Sparks of Weight-Space Programming: LLMs can natively read &amp; write neural network weights. Blog post, MIT CSAIL, 2 Nov 2026."><a href="#ref-sparks">[2]</a></span>, who show an LLM agent reading and editing the weights
-of Qwen3.5-0.8B without training; their headline edit lifts MATH-500 from 7% to 51% by stopping
-repetition loops. Barry <span class="cite" data-ref="Barry, N. (2026). Can a Linear Program Do Weight-Space Programming? Blog post, 9 Nov 2026."><a href="#ref-barry">[3]</a></span> shows that this edit is close to a single "looping minus productive"
-direction, and that a linear program finds an equivalent edit confined to eight columns of one matrix.
+of Qwen3.5-0.8B without training; their headline edit lifts MATH-500 from 7.9% to 48.1% by reducing
+repetition loops. Barry <span class="cite" data-ref="Barry, N. (2026). Can a Linear Program Do Weight-Space Programming? Blog post, 9 Nov 2026."><a href="#ref-barry">[3]</a></span> shows that this edit can be written with a single "looping minus productive"
+direction, and that a linear program finds an equivalent edit confined to eight columns in each of two layers.
 Lin <span class="cite" data-ref="Lin, J. (2026). Hiding a Rule Inside Another Model&#x27;s Weights. Blog post, 5 Nov 2026."><a href="#ref-trigger">[7]</a></span> writes a new conditional rule into a model's weights in closed form. <mark class="hl">All of these edit one
 model at a time. None maps between models or ports an edit.</mark>
 
@@ -1392,7 +1392,7 @@ the chance level. Figure 16 shows the results for each pair of models.
 </figure>
 
 <div class="wm-tech" markdown="1">
-<mark class="hl">The ridge map transfers 56–82% as many facts as the recipient's own states</mark>, close to the 73% reported
+<mark class="hl">The ridge map transfers 56–82% as many facts as the recipient's own states</mark>, close to the median of 73% reported
 for larger models <span class="cite" data-ref="Cheng, V., Liu, J., Yau, M., &amp; Ré, C. (2026). Plato&#x27;s Key. Blog post, Hazy Research, Stanford, 25 Nov 2026."><a href="#ref-platoskey">[11]</a></span>. <mark class="hl">The subject-tokens control reaches 26–62% of the ceiling</mark>, which is
 between a third and nine tenths of what the map achieves. The map is ahead of the control in every pair. By an unpaired test the gap is significant at p ≤ 0.05 in three
 of these six pairs (Qwen-1.5B → Qwen-0.5B, Qwen-0.5B → SmolLM2-360M, Qwen-1.5B → Gemma-3-270M), and it is under
