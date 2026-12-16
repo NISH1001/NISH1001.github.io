@@ -49,6 +49,8 @@ document.addEventListener('DOMContentLoaded', function() {
             let parent = node.parentElement;
             while (parent) {
                 if (parent.tagName === 'CODE' || parent.tagName === 'PRE' || 
+                    parent.tagName === 'STYLE' || parent.tagName === 'SCRIPT' ||
+                    parent instanceof SVGElement ||
                     parent.classList.contains('highlighter-rouge') || 
                     parent.classList.contains('highlight')) {
                     return; // Skip if inside code
@@ -184,10 +186,12 @@ document.addEventListener('DOMContentLoaded', function() {
             let parent = node.parentElement;
             while (parent) {
                 if (parent.tagName === 'CODE' || parent.tagName === 'PRE' ||
+                    parent.tagName === 'STYLE' || parent.tagName === 'SCRIPT' ||
+                    parent instanceof SVGElement ||
                     parent.tagName === 'A' ||
                     parent.classList.contains('highlighter-rouge') ||
                     parent.classList.contains('highlight')) {
-                    return; // Skip if inside code or already a link
+                    return; // Skip code, links, and anything that is not prose (styles, scripts, SVG)
                 }
                 parent = parent.parentElement;
             }

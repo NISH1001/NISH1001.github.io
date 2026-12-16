@@ -1,56 +1,69 @@
-{%- assign link_count = 0 -%}
+{%- comment -%}
+  One list of every page connected to this one, in either direction:
+  pages that mention or link to this page, and pages this page mentions or links to.
+  A mention is [Title] / [[Title]]; a link is the page's URL in markdown or HTML form,
+  with or without a trailing slash. Content may be raw markdown or already-rendered
+  HTML depending on build order, so both forms are checked.
+{%- endcomment -%}
+{%- assign candidates = site.notes | concat: site.posts | concat: site.pages -%}
+
 {%- assign wiki_link_title = '[' | append: page.title | append: ']' -%}
-{%- for note in site.notes -%}
-        {%- if note.url != page.url -%}
-            {%- if note.content contains wiki_link_title -%}
-                {%- assign link_count = link_count | plus:1 -%}
-            {%- endif -%}
+{%- assign base_url = page.url -%}
+{%- assign last_char = base_url | slice: -1 -%}
+{%- if last_char == '/' and base_url != '/' -%}
+  {%- assign url_size = base_url | size | minus: 1 -%}
+  {%- assign base_url = base_url | slice: 0, url_size -%}
+{%- endif -%}
+{%- assign md_link = '](' | append: base_url | append: ')' -%}
+{%- assign md_link_slash = '](' | append: base_url | append: '/)' -%}
+{%- assign html_link = 'href="' | append: base_url | append: '"' -%}
+{%- assign html_link_slash = 'href="' | append: base_url | append: '/"' -%}
+
+{%- capture link_items -%}
+  {%- for note in candidates -%}
+    {%- if note.url != page.url and note.title and note.url != '/' -%}
+      {%- assign connected = false -%}
+
+      {%- comment -%} That page links here {%- endcomment -%}
+      {%- if note.content contains wiki_link_title or note.content contains md_link or note.content contains md_link_slash or note.content contains html_link or note.content contains html_link_slash -%}
+        {%- assign connected = true -%}
+      {%- endif -%}
+
+      {%- comment -%} This page links there {%- endcomment -%}
+      {%- unless connected -%}
+        {%- assign their_title = '[' | append: note.title | append: ']' -%}
+        {%- assign their_url = note.url -%}
+        {%- assign their_last = their_url | slice: -1 -%}
+        {%- if their_last == '/' -%}
+          {%- assign their_size = their_url | size | minus: 1 -%}
+          {%- assign their_url = their_url | slice: 0, their_size -%}
+        {%- endif -%}
+        {%- assign their_md = '](' | append: their_url | append: ')' -%}
+        {%- assign their_md_slash = '](' | append: their_url | append: '/)' -%}
+        {%- assign their_html = 'href="' | append: their_url | append: '"' -%}
+        {%- assign their_html_slash = 'href="' | append: their_url | append: '/"' -%}
+        {%- if page.content contains their_title or page.content contains their_md or page.content contains their_md_slash or page.content contains their_html or page.content contains their_html_slash -%}
+          {%- assign connected = true -%}
+        {%- endif -%}
+      {%- endunless -%}
+
+      {%- if connected -%}
+        <li><a href="{{ site.baseurl }}{{ note.url }}">{{ note.title }}</a></li>
+      {%- endif -%}
     {%- endif -%}
-{%- endfor -%}
-{%- for note in site.posts -%}
-        {%- if note.url != page.url -%}
-            {%- if note.content contains wiki_link_title -%}
-                {%- assign link_count = link_count | plus:1 -%}
-            {%- endif -%}
-    {%- endif -%}
-{%- endfor -%}
-{%- for note in site.pages -%}
-        {%- if note.url != page.url -%}
-            {%- if note.content contains wiki_link_title -%}
-                {%- assign link_count = link_count | plus:1 -%}
-            {%- endif -%}
-    {%- endif -%}
-{%- endfor -%}
-{%- if link_count > 0 -%}
-{%- assign wiki_link_title = '[' | append: page.title | append: ']' -%}
+  {%- endfor -%}
+{%- endcapture -%}
+{%- assign link_items = link_items | strip -%}
+
+{%- if link_items != "" -%}
 {%- assign display_class = 'hide' -%}
 {%- if site.preferences.backlinks.enabled -%}
 {%- assign display_class = 'show' -%}
 {%- endif -%}
 <div class="links-section {{display_class}}" id="jekyll-seamless-backlinks">
-    <h6>Backlinks to this page</h6>
+    <h6>Backlinks</h6>
     <ul class="links-grid">
-        {%- for note in site.notes -%}
-        {%- if note.url != page.url -%}
-            {%- if note.content contains wiki_link_title -%}
-            <li><a href="{{ site.baseurl }}{{note.url}}">{{ note.title }}</a></li>
-            {%- endif -%}
-        {%- endif -%}
-        {%- endfor -%}
-        {%- for note in site.posts -%}
-        {%- if note.url != page.url -%}
-            {%- if note.content contains wiki_link_title -%}
-            <li><a href="{{ site.baseurl }}{{note.url}}">{{ note.title }}</a></li>
-            {%- endif -%}
-        {%- endif -%}
-        {%- endfor -%}
-        {%- for note in site.pages -%}
-        {%- if note.url != page.url -%}
-            {%- if note.content contains wiki_link_title -%}
-            <li><a href="{{ site.baseurl }}{{note.url}}">{{ note.title }}</a></li>
-            {%- endif -%}
-        {%- endif -%}
-        {%- endfor -%}
+        {{ link_items }}
     </ul>
 </div>
 {%- endif -%}

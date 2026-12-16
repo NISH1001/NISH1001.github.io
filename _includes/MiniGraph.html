@@ -1,0 +1,273 @@
+{%- comment -%}
+  Per-page graph: this page plus every page it links to or is linked from.
+  Stays hidden (and never loads D3) unless the page has at least two connections.
+{%- endcomment -%}
+<div class="links-section mini-graph" id="mini-graph" data-page="{{ page.url }}" hidden>
+    <h6>Connected pages</h6>
+    <div class="graph-container"></div>
+</div>
+
+<script>
+(function() {
+    const section = document.getElementById('mini-graph');
+    if (!section) return;
+    const here = section.dataset.page;
+    const container = section.querySelector('.graph-container');
+    const KINDS = ['note', 'writing', 'research'];
+
+    function kindOf(d) {
+        if (d.url.startsWith('/notes')) return 'note';
+        if (d.url.startsWith('/research')) return 'research';
+        return 'writing';
+    }
+
+    function shorten(title) {
+        return title.length > 22 ? title.substring(0, 21).trimEnd() + '…' : title;
+    }
+
+    function loadD3() {
+        if (window.d3) return Promise.resolve();
+        return new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = 'https://d3js.org/d3.v7.min.js';
+            script.onload = resolve;
+            script.onerror = reject;
+            document.head.appendChild(script);
+        });
+    }
+
+    fetch('/assets/js/graph-data.json')
+        .then(response => response.json())
+        .then(data => {
+            // Keep this page, its direct neighbours, and any links among them
+            const near = new Set();
+            data.links.forEach(l => {
+                if (l.source === here) near.add(l.target);
+                if (l.target === here) near.add(l.source);
+            });
+            if (near.size < 2) return null;
+            const keep = new Set(near).add(here);
+            const nodes = data.nodes.filter(n => keep.has(n.id)).map(n => ({ ...n, kind: kindOf(n) }));
+            // One line per pair of pages, remembering which way(s) the link points
+            const pairs = new Map();
+            data.links.forEach(l => {
+                if (!keep.has(l.source) || !keep.has(l.target)) return;
+                const key = [l.source, l.target].sort().join('|');
+                const pair = pairs.get(key);
+                if (!pair) {
+                    pairs.set(key, { source: l.source, target: l.target, toTarget: true, toSource: false });
+                } else if (pair.source === l.target) {
+                    pair.toSource = true;
+                }
+            });
+            const links = Array.from(pairs.values());
+            return loadD3().then(() => draw(nodes, links));
+        })
+        .catch(error => console.error('Error loading graph data:', error));
+
+    function draw(nodes, links) {
+        section.hidden = false;
+        const width = container.clientWidth || 600;
+        const height = 280;
+
+        const svg = d3.select(container).append('svg')
+            .attr('width', width)
+            .attr('height', height)
+            .attr('viewBox', [0, 0, width, height])
+            .attr('role', 'group')
+            .attr('aria-label', 'Pages connected to this one');
+
+        const defs = svg.append('defs');
+        KINDS.forEach(kind => {
+            const orb = defs.append('radialGradient')
+                .attr('id', `mini-orb-${kind}`)
+                .attr('cx', '34%').attr('cy', '30%').attr('r', '75%');
+            orb.append('stop').attr('offset', '0%')
+                .style('stop-color', `color-mix(in srgb, var(--graph-${kind}) 45%, white)`);
+            orb.append('stop').attr('offset', '100%')
+                .style('stop-color', `var(--graph-${kind})`);
+
+            const glow = defs.append('radialGradient').attr('id', `mini-glow-${kind}`);
+            glow.append('stop').attr('offset', '0%')
+                .style('stop-color', `var(--graph-${kind})`).style('stop-opacity', 0.34);
+            glow.append('stop').attr('offset', '100%')
+                .style('stop-color', `var(--graph-${kind})`).style('stop-opacity', 0);
+        });
+
+        const g = svg.append('g');
+        const zoom = d3.zoom()
+            .extent([[0, 0], [width, height]])
+            .scaleExtent([0.4, 4])
+            .on('zoom', event => g.attr('transform', event.transform));
+        svg.call(zoom);
+
+        nodes.forEach(d => {
+            d.current = d.id === here;
+            d.r = d.current ? 12 : 8;
+            // Each node drifts slowly on its own rhythm
+            d.px = Math.random() * 2 * Math.PI;
+            d.py = Math.random() * 2 * Math.PI;
+            d.wx = 0.45 + Math.random() * 0.5;
+            d.wy = 0.45 + Math.random() * 0.5;
+            d.ox = 0;
+            d.oy = 0;
+        });
+
+        const simulation = d3.forceSimulation(nodes)
+            .force('link', d3.forceLink(links).id(d => d.id).distance(130))
+            .force('charge', d3.forceManyBody().strength(-900))
+            .force('x', d3.forceX(width / 2).strength(0.02))
+            .force('y', d3.forceY(height / 2).strength(0.22))
+            .force('collision', d3.forceCollide().radius(d => d.r + 34));
+        simulation.stop();
+        simulation.tick(300);
+
+        const linkGradient = defs.selectAll('linearGradient')
+            .data(links)
+            .join('linearGradient')
+            .attr('id', (d, i) => `mini-link-${i}`)
+            .attr('gradientUnits', 'userSpaceOnUse');
+        linkGradient.append('stop').attr('offset', '0%')
+            .style('stop-color', d => `var(--graph-${d.source.kind})`);
+        linkGradient.append('stop').attr('offset', '100%')
+            .style('stop-color', d => `var(--graph-${d.target.kind})`);
+
+        const link = g.append('g').selectAll('path')
+            .data(links)
+            .join('path')
+            .attr('class', 'graph-link')
+            .attr('stroke', (d, i) => `url(#mini-link-${i})`);
+
+        // Arrowheads show which page links to which (both ends when the link is mutual)
+        const heads = [];
+        links.forEach(l => {
+            if (l.toTarget) heads.push({ link: l, atTarget: true });
+            if (l.toSource) heads.push({ link: l, atTarget: false });
+        });
+        const arrow = g.append('g').selectAll('path')
+            .data(heads)
+            .join('path')
+            .attr('class', 'graph-arrow')
+            .style('fill', d => `var(--graph-${(d.atTarget ? d.link.target : d.link.source).kind})`);
+
+        const node = g.append('g').selectAll('g')
+            .data(nodes)
+            .join('g')
+            .attr('class', d => `graph-node graph-node-${d.kind}` + (d.current ? ' graph-node-current' : ''))
+            .call(d3.drag()
+                .on('start', (event, d) => {
+                    if (!event.active) simulation.alphaTarget(0.3).restart();
+                    d.fx = d.x; d.fy = d.y;
+                })
+                .on('drag', (event, d) => { d.fx = event.x; d.fy = event.y; })
+                .on('end', (event, d) => {
+                    if (!event.active) simulation.alphaTarget(0);
+                    d.fx = null; d.fy = null;
+                }));
+
+        // Neighbours are links you can tab to; the current page is not a link to itself
+        node.filter(d => !d.current)
+            .attr('tabindex', 0)
+            .attr('role', 'link')
+            .attr('aria-label', d => d.title)
+            .on('click', (event, d) => { window.location.href = d.url; })
+            .on('keydown', (event, d) => {
+                if (event.key === 'Enter') window.location.href = d.url;
+            });
+        node.filter(d => d.current).style('cursor', 'default');
+
+        node.append('circle')
+            .attr('class', 'graph-glow')
+            .attr('r', d => d.r * 2.6)
+            .attr('fill', d => `url(#mini-glow-${d.kind})`);
+        node.append('circle')
+            .attr('class', 'graph-orb')
+            .attr('r', d => d.r)
+            .attr('fill', d => `url(#mini-orb-${d.kind})`);
+        node.append('text')
+            .text(d => shorten(d.title))
+            .attr('text-anchor', 'middle')
+            .attr('y', d => d.r + 14);
+        node.append('title').text(d => d.title);
+
+        function focusOn(d) {
+            const mine = l => l.source.id === d.id || l.target.id === d.id;
+            const friends = new Set([d.id]);
+            links.filter(mine).forEach(l => { friends.add(l.source.id); friends.add(l.target.id); });
+            node.classed('is-dim', n => !friends.has(n.id)).classed('is-active', n => n.id === d.id);
+            link.classed('is-dim', l => !mine(l)).classed('is-active', mine);
+            arrow.classed('is-dim', h => !mine(h.link));
+        }
+        function clearFocus() {
+            node.classed('is-dim', false).classed('is-active', false);
+            link.classed('is-dim', false).classed('is-active', false);
+            arrow.classed('is-dim', false);
+        }
+        node.on('mouseenter', (event, d) => focusOn(d))
+            .on('mouseleave', clearFocus)
+            .on('focus', (event, d) => focusOn(d))
+            .on('blur', clearFocus);
+
+        function curve(d) {
+            const sx = d.source.x + d.source.ox, sy = d.source.y + d.source.oy;
+            const tx = d.target.x + d.target.ox, ty = d.target.y + d.target.oy;
+            return { sx, sy, tx, ty,
+                cx: (sx + tx) / 2 - (ty - sy) * 0.14,
+                cy: (sy + ty) / 2 + (tx - sx) * 0.14 };
+        }
+
+        function render() {
+            link.attr('d', d => {
+                const c = curve(d);
+                return `M${c.sx},${c.sy}Q${c.cx},${c.cy} ${c.tx},${c.ty}`;
+            });
+            arrow.attr('d', h => {
+                const c = curve(h.link);
+                const end = h.atTarget ? h.link.target : h.link.source;
+                const ex = h.atTarget ? c.tx : c.sx, ey = h.atTarget ? c.ty : c.sy;
+                // Follow the curve's direction where it meets the node
+                let ux = ex - c.cx, uy = ey - c.cy;
+                const len = Math.hypot(ux, uy) || 1;
+                ux /= len; uy /= len;
+                const tipX = ex - ux * (end.r + 3), tipY = ey - uy * (end.r + 3);
+                const bx = tipX - ux * 8, by = tipY - uy * 8;
+                return `M${tipX},${tipY}L${bx - uy * 4},${by + ux * 4}L${bx + uy * 4},${by - ux * 4}Z`;
+            });
+            linkGradient
+                .attr('x1', d => d.source.x + d.source.ox).attr('y1', d => d.source.y + d.source.oy)
+                .attr('x2', d => d.target.x + d.target.ox).attr('y2', d => d.target.y + d.target.oy);
+            node.attr('transform', d => `translate(${d.x + d.ox},${d.y + d.oy})`);
+        }
+        simulation.on('tick', render);
+        render();
+
+        // Scale and centre so every node and label is visible
+        const padX = 76;
+        const x0 = d3.min(nodes, d => d.x) - padX, x1 = d3.max(nodes, d => d.x) + padX;
+        const y0 = d3.min(nodes, d => d.y) - 26, y1 = d3.max(nodes, d => d.y) + 36;
+        const k = Math.min(width / (x1 - x0), height / (y1 - y0), 1.1);
+        svg.call(zoom.transform, d3.zoomIdentity
+            .translate(width / 2, height / 2)
+            .scale(k)
+            .translate(-(x0 + x1) / 2, -(y0 + y1) / 2));
+
+        // Gentle drift, off for reduced motion and paused off-screen
+        const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+        let onScreen = true;
+        if ('IntersectionObserver' in window) {
+            new IntersectionObserver(entries => {
+                onScreen = entries[0].isIntersecting;
+            }).observe(container);
+        }
+        d3.timer(elapsed => {
+            if (calm.matches || !onScreen) return;
+            const t = elapsed / 1000;
+            nodes.forEach(d => {
+                d.ox = 2.6 * Math.sin(t * d.wx + d.px);
+                d.oy = 2.6 * Math.cos(t * d.wy + d.py);
+            });
+            render();
+        });
+    }
+})();
+</script>
