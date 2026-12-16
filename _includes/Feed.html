@@ -2,7 +2,7 @@
 <!-- Usage: include Feed.html type="homepage|notes|posts|recent-notes|recent-posts" -->
 
 {% if include.type == "homepage" %}
-<!-- Two-column layout: Recent Notes + Recent Writing -->
+<!-- Recent Notes + Recent Writing + Recent Research -->
 <div class="recent-feed">
     {% assign recent_notes = site.notes | sort_by_note_date %}
     {% if recent_notes.size > 0 %}
@@ -17,11 +17,24 @@
     {% endif %}
 
     {% assign recent_posts = site.posts | sort: "date" | reverse %}
-    {% if recent_posts.size > 0 %}
+    {% assign recent_writing = recent_posts | where_exp: "post", "post.categories.first != 'research'" %}
+    {% assign recent_research = recent_posts | where_exp: "post", "post.categories contains 'research'" %}
+    {% if recent_writing.size > 0 %}
     <div class="feed-section">
         <h3>Recent Writing</h3>
         <ul class="feed-list">
-        {% for post in recent_posts limit:5 %}
+        {% for post in recent_writing limit:5 %}
+            <li><a href="{{ site.baseurl }}{{ post.url }}">{{ post.title }}</a></li>
+        {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    {% if recent_research.size > 0 %}
+    <div class="feed-section feed-section-wide">
+        <h3>Recent Research</h3>
+        <ul class="feed-list">
+        {% for post in recent_research limit:5 %}
             <li><a href="{{ site.baseurl }}{{ post.url }}">{{ post.title }}</a></li>
         {% endfor %}
         </ul>
@@ -87,6 +100,11 @@
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
     gap: var(--space-lg);
     margin: var(--space-xl) 0;
+}
+
+/* Research titles are long, so that list takes the full row under the other two */
+.feed-section-wide {
+    grid-column: 1 / -1;
 }
 
 .feed-single {
