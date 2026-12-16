@@ -127,7 +127,7 @@ figure [id=wm-anim-steps] button[aria-pressed=true]::after{content:"";position:a
 <script>try{var q=new URLSearchParams(location.search).get("form"),d=document.documentElement;d.classList.add("wm-js");q=q&&q.toLowerCase();if(q!=="short"&&q!=="long"&&q!=="full")q=null;if(q==="short"||(!q&&localStorage.getItem("wm-version")==="short"))d.classList.add("wm-short");}catch(e){document.documentElement.classList.add("wm-js");}</script>
 <noscript><p class="small-note">The interactive figures need JavaScript. The tables in each section hold the same numbers.</p></noscript>
 
-> **Backstory.** I had been circling this idea for a while. My earlier project, ConceptGate <span class="cite" data-ref="Pantha, N. (2026). ConceptGate: Few-Shot Concept Reading and Steering in Frozen Language Models. Preprint, Zenodo. doi:10.5281/zenodo.24287378."><a href="#ref-conceptgate">[1]</a></span>,
+> **Backstory.** I had been circling this idea for a while. My earlier project, [ConceptGate](/research/conceptgate/) <span class="cite" data-ref="Pantha, N. (2026). ConceptGate: Few-Shot Concept Reading and Steering in Frozen Language Models. Preprint, Zenodo. doi:10.5281/zenodo.24287378."><a href="#ref-conceptgate">[1]</a></span>,
 > reads and steers concepts inside one frozen model by treating a concept as a direction in its
 > activations. The next question was whether the same direction exists in a *different* model,
 > and whether something simple could transfer it across. Then, in early November 2026, "Sparks of
@@ -330,7 +330,7 @@ and summarises what we found.
 ### 1.1 Background: concept steering and weight-space programming
 
 <div class="wm-tech" markdown="1">
-Our previous work, ConceptGate <span class="cite" data-ref="Pantha, N. (2026). ConceptGate: Few-Shot Concept Reading and Steering in Frozen Language Models. Preprint, Zenodo. doi:10.5281/zenodo.24287378."><a href="#ref-conceptgate">[1]</a></span>, works inside a single model: it estimates a concept direction from a few
+Our previous work, [ConceptGate](/research/conceptgate/) <span class="cite" data-ref="Pantha, N. (2026). ConceptGate: Few-Shot Concept Reading and Steering in Frozen Language Models. Preprint, Zenodo. doi:10.5281/zenodo.24287378."><a href="#ref-conceptgate">[1]</a></span>, works inside a single model: it estimates a concept direction from a few
 examples and adds or subtracts it during generation, as in activation steering <span class="cite" data-ref="Turner, A. M., et al. (2023). Steering Language Models With Activation Engineering. arXiv:2308.10248."><a href="#ref-actadd">[4]</a></span>. Two facts make a
 cross-model version plausible. Different models' representations become more alike as models improve
 <span class="cite" data-ref="Huh, M., Cheung, B., Wang, T., &amp; Isola, P. (2024). The Platonic Representation Hypothesis. ICML 2024. arXiv:2405.07987."><a href="#ref-prh">[5]</a></span>, and steering vectors have been transferred between models through learned maps <span class="cite" data-ref="Oozeer, N., et al. (2025). Activation Space Interventions Can Be Transferred Between Large Language Models. arXiv:2503.04429."><a href="#ref-oozeer">[6]</a></span>.
@@ -2145,7 +2145,7 @@ library provides `WeightMap(large, small).fit(texts)`, `transport`, `steer` and 
 
 ## References
 
-1. <a id="ref-conceptgate"></a>Pantha, N. (2026). ConceptGate: Few-Shot Concept Reading and Steering in Frozen Language Models. Preprint, Zenodo. doi:10.5281/zenodo.24287378. [link](https://doi.org/10.5281/zenodo.24287378)
+1. <a id="ref-conceptgate"></a>Pantha, N. (2026). [ConceptGate: Few-Shot Concept Reading and Steering in Frozen Language Models](/research/conceptgate/). Preprint, Zenodo. doi:10.5281/zenodo.24287378. [link](https://doi.org/10.5281/zenodo.24287378)
 2. <a id="ref-sparks"></a>Takehi, R., Teoh, J., Zhang, A., &amp; Khattab, O. (2026). Sparks of Weight-Space Programming: LLMs can natively read &amp; write neural network weights. Blog post, MIT CSAIL, 2 Nov 2026. [link](https://rikiyat.github.io/blog/weight-space-programming/)
 3. <a id="ref-barry"></a>Barry, N. (2026). Can a Linear Program Do Weight-Space Programming? Blog post, 9 Nov 2026. [link](https://nathan.rs/posts/weight-space-lp)
 4. <a id="ref-actadd"></a>Turner, A. M., et al. (2023). Steering Language Models With Activation Engineering. arXiv:2308.10248. [link](https://arxiv.org/abs/2308.10248)

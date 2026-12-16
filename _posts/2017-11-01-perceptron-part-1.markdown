@@ -156,6 +156,6 @@ So, **OR Gate** is working nicely. The perceptron is giving us the output very h
 
 ## Training
 Since, we have used already solved weights, we haven't trained the perceptron in the tutorial.
-We will do the perceptron learning/training process in the next part.
+We will do the perceptron learning/training process in the [next part](/writing/perceptron-part-2/).
 
 #programming #machine-learning #perceptron
