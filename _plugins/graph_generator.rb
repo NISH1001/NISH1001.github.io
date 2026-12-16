@@ -6,6 +6,16 @@ module Jekyll
     safe true
     priority :low
 
+    # Tags as a clean list: accepts "a b c" strings or arrays, lower-cased, aliases resolved
+    def clean_tags(site, raw)
+      aliases = site.data['tag_aliases'] || {}
+      list = raw.is_a?(String) ? raw.split(/[\s,]+/) : Array(raw)
+      list.map { |t| t.to_s.strip.downcase }
+          .reject(&:empty?)
+          .map { |t| (aliases[t] || t).to_s }
+          .uniq
+    end
+
     def generate(site)
       # Collect all documents (notes and posts)
       all_docs = []
@@ -18,6 +28,7 @@ module Jekyll
             title: note.data['title'] || note.basename_without_ext,
             type: 'note',
             url: note.url,
+            tags: clean_tags(site, note.data['tags']),
             content: note.content
           }
         end
@@ -30,6 +41,7 @@ module Jekyll
           title: post.data['title'],
           type: 'post',
           url: post.url,
+          tags: clean_tags(site, post.data['tags']),
           content: post.content
         }
       end
@@ -43,7 +55,8 @@ module Jekyll
           id: doc[:id],
           title: doc[:title],
           type: doc[:type],
-          url: doc[:url]
+          url: doc[:url],
+          tags: doc[:tags] || []
         }
 
         # Find wiki-style links [[title]]

@@ -1,6 +1,16 @@
 <div class="graph-wrapper">
     <h3>Knowledge Graph</h3>
-    <div id="knowledge-graph" class="graph-container"></div>
+    <div class="graph-frame">
+        <div id="knowledge-graph" class="graph-container"></div>
+        <p class="graph-legend">
+            <span class="graph-key graph-key-note">Notes</span>
+            <span class="graph-key graph-key-writing">Writing</span>
+            <span class="graph-key graph-key-research">Research</span>
+            <span class="graph-key graph-key-tag" hidden>Tags</span>
+        </p>
+        <button type="button" class="graph-toggle" aria-pressed="false" hidden>Show tags</button>
+    </div>
+    <p class="graph-hint">Dot size = number of links</p>
 </div>
 
 <script src="https://d3js.org/d3.v7.min.js"></script>
@@ -10,26 +20,294 @@
     if (!container) return;
 
     const width = container.clientWidth || 800;
-    const height = 400;
+    const height = 500;
+    const KINDS = ['note', 'writing', 'research'];
+    // Tags that only repeat what the colours already say
+    const SKIP_TAGS = new Set(['writing', 'research', 'notes']);
+    const toggle = document.querySelector('.graph-toggle');
+    const tagKey = document.querySelector('.graph-key-tag');
 
-    // Create SVG
-    const svg = d3.select('#knowledge-graph')
+    const svg = d3.select(container)
         .append('svg')
         .attr('width', width)
         .attr('height', height)
-        .attr('viewBox', [0, 0, width, height]);
+        .attr('viewBox', [0, 0, width, height])
+        .attr('role', 'group')
+        .attr('aria-label', 'Graph of notes and posts and the links between them');
 
-    // Add zoom behavior
+    // Gradients: one orb fill and one soft glow per kind of page
+    const defs = svg.append('defs');
+    KINDS.forEach(kind => {
+        const orb = defs.append('radialGradient')
+            .attr('id', `graph-orb-${kind}`)
+            .attr('cx', '34%').attr('cy', '30%').attr('r', '75%');
+        orb.append('stop').attr('offset', '0%')
+            .style('stop-color', `color-mix(in srgb, var(--graph-${kind}) 45%, white)`);
+        orb.append('stop').attr('offset', '100%')
+            .style('stop-color', `var(--graph-${kind})`);
+
+        const glow = defs.append('radialGradient').attr('id', `graph-glow-${kind}`);
+        glow.append('stop').attr('offset', '0%')
+            .style('stop-color', `var(--graph-${kind})`).style('stop-opacity', 0.34);
+        glow.append('stop').attr('offset', '100%')
+            .style('stop-color', `var(--graph-${kind})`).style('stop-opacity', 0);
+    });
+    const linkDefs = defs.append('g');
+
     const g = svg.append('g');
 
-    svg.call(d3.zoom()
+    const zoom = d3.zoom()
         .extent([[0, 0], [width, height]])
-        .scaleExtent([0.5, 4])
+        .scaleExtent([0.3, 4])
         .on('zoom', (event) => {
             g.attr('transform', event.transform);
-        }));
+        });
+    svg.call(zoom);
 
-    // Fetch graph data
+    // Scale and centre the view so every node (and its label) is visible
+    function fitToView(nodes) {
+        const padX = 64; // room for a centred label under an edge node
+        const x0 = d3.min(nodes, d => d.x) - padX;
+        const x1 = d3.max(nodes, d => d.x) + padX;
+        const y0 = d3.min(nodes, d => d.y) - 24;
+        const y1 = d3.max(nodes, d => d.y) + 34;
+        const top = 34; // keep clear of the legend and button overlaid along the top
+        const k = Math.min(width / (x1 - x0), (height - top) / (y1 - y0), 1.4);
+        svg.call(zoom.transform, d3.zoomIdentity
+            .translate(width / 2, (height + top) / 2)
+            .scale(k)
+            .translate(-(x0 + x1) / 2, -(y0 + y1) / 2));
+    }
+
+    function kindOf(d) {
+        if (d.url.startsWith('/notes')) return 'note';
+        if (d.url.startsWith('/research')) return 'research';
+        return 'writing';
+    }
+
+    function shorten(title) {
+        return title.length > 20 ? title.substring(0, 19).trimEnd() + '…' : title;
+    }
+
+    function slug(tag) {
+        return tag.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    }
+
+    // Gentle drift is skipped for people who ask for reduced motion, and paused off-screen
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let onScreen = true;
+    if ('IntersectionObserver' in window) {
+        new IntersectionObserver(entries => {
+            onScreen = entries[0].isIntersecting;
+        }).observe(container);
+    }
+
+    let simulation = null;
+    let drift = null;
+
+    function draw(raw, showTags) {
+        if (simulation) simulation.stop();
+        if (drift) drift.stop();
+        g.selectAll('*').remove();
+        linkDefs.selectAll('*').remove();
+
+        // Fresh copies, so redrawing never inherits positions or resolved links
+        const nodes = raw.nodes.map(n => ({ ...n, kind: kindOf(n), isTag: false }));
+        const ids = new Set(nodes.map(n => n.id));
+        const links = raw.links
+            .filter(l => ids.has(l.source) && ids.has(l.target))
+            .map(l => ({ source: l.source, target: l.target, isTag: false }));
+
+        // Size pages by how many pages they link with (tags do not change this)
+        const pageDegree = new Map(nodes.map(n => [n.id, new Set()]));
+        links.forEach(l => {
+            pageDegree.get(l.source).add(l.target);
+            pageDegree.get(l.target).add(l.source);
+        });
+        nodes.forEach(d => {
+            d.degree = pageDegree.get(d.id).size;
+            d.r = d.degree === 0 ? 4.5 : 6.5 + 2.8 * Math.sqrt(d.degree);
+        });
+
+        if (showTags) {
+            // One node per tag shared by at least two pages
+            const byTag = new Map();
+            nodes.forEach(n => (n.tags || []).forEach(t => {
+                if (SKIP_TAGS.has(t)) return;
+                if (!byTag.has(t)) byTag.set(t, []);
+                byTag.get(t).push(n.id);
+            }));
+            byTag.forEach((pages, tag) => {
+                if (pages.length < 2) return;
+                const id = 'tag:' + tag;
+                nodes.push({
+                    id: id, title: tag, url: '/tags#' + slug(tag), kind: 'tag', isTag: true,
+                    degree: pages.length, r: 3 + 1.1 * Math.sqrt(pages.length)
+                });
+                pages.forEach(page => links.push({ source: page, target: id, isTag: true }));
+            });
+        }
+
+        // Neighbours across every link currently shown
+        const neighbours = new Map(nodes.map(n => [n.id, new Set()]));
+        links.forEach(l => {
+            neighbours.get(l.source).add(l.target);
+            neighbours.get(l.target).add(l.source);
+        });
+        nodes.forEach(d => {
+            d.linked = neighbours.get(d.id).size > 0;
+            // Each node gets its own slow drift so the graph never sits perfectly still
+            d.amp = d.linked ? 2.6 : 5;
+            d.px = Math.random() * 2 * Math.PI;
+            d.py = Math.random() * 2 * Math.PI;
+            d.wx = 0.45 + Math.random() * 0.5; // radians per second
+            d.wy = 0.45 + Math.random() * 0.5;
+            d.ox = 0;
+            d.oy = 0;
+        });
+
+        // Linked pages form the cluster; pages with no links float loosely around it
+        // With tags on, nearly everything is connected, so pack it tighter to stay readable
+        const pull = showTags ? 0.55 : 1;
+        const quiet = d => !d.isTag && d.degree === 0; // pages joined only through tags
+        simulation = d3.forceSimulation(nodes)
+            .force('link', d3.forceLink(links).id(d => d.id)
+                .distance(l => l.isTag ? 40 : 88)
+                .strength(l => l.isTag ? 0.35 : 0.7))
+            .force('charge', d3.forceManyBody().strength(d => !d.linked ? -55 : d.isTag ? -90 : quiet(d) ? -110 : -380 * pull))
+            .force('x', d3.forceX(width / 2).strength(d => d.linked ? 0.05 : 0.06))
+            .force('y', d3.forceY(height / 2).strength(d => d.linked ? 0.11 : 0.10))
+            .force('collision', d3.forceCollide().radius(d => !d.linked ? d.r + 12 : d.isTag ? d.r + 13 : quiet(d) ? d.r + 9 : d.r + 25));
+
+        // Settle the layout before drawing, so the first view is the final one
+        simulation.stop();
+        simulation.tick(400);
+
+        // Page-to-page links run as a gradient from the source colour to the target colour
+        const pageLinks = links.filter(l => !l.isTag);
+        const linkGradient = linkDefs.selectAll('linearGradient')
+            .data(pageLinks)
+            .join('linearGradient')
+            .attr('id', (d, i) => `graph-link-${i}`)
+            .attr('gradientUnits', 'userSpaceOnUse');
+        linkGradient.append('stop').attr('offset', '0%')
+            .style('stop-color', d => `var(--graph-${d.source.kind})`);
+        linkGradient.append('stop').attr('offset', '100%')
+            .style('stop-color', d => `var(--graph-${d.target.kind})`);
+        pageLinks.forEach((l, i) => { l.gradient = `url(#graph-link-${i})`; });
+
+        const link = g.append('g')
+            .selectAll('path')
+            .data(links)
+            .join('path')
+            .attr('class', d => d.isTag ? 'graph-link graph-link-tag' : 'graph-link')
+            .attr('stroke', d => d.isTag ? null : d.gradient);
+
+        const node = g.append('g')
+            .selectAll('g')
+            .data(nodes)
+            .join('g')
+            .attr('class', d => `graph-node graph-node-${d.kind}`
+                + (d.linked ? '' : ' graph-node-loose')
+                + (d.linked && quiet(d) ? ' graph-node-quiet' : ''))
+            .call(d3.drag()
+                .on('start', dragstarted)
+                .on('drag', dragged)
+                .on('end', dragended));
+
+        // Pages that link to other pages can be reached with the keyboard
+        node.filter(d => !d.isTag && d.degree > 0)
+            .attr('tabindex', 0)
+            .attr('role', 'link')
+            .attr('aria-label', d => d.title)
+            .on('keydown', (event, d) => {
+                if (event.key === 'Enter') window.location.href = d.url;
+            });
+
+        node.filter(d => !d.isTag && d.degree > 0).append('circle')
+            .attr('class', 'graph-glow')
+            .attr('r', d => d.r * 2.6)
+            .attr('fill', d => `url(#graph-glow-${d.kind})`);
+
+        node.append('circle')
+            .attr('class', 'graph-orb')
+            .attr('r', d => d.r)
+            .attr('fill', d => d.isTag ? null : `url(#graph-orb-${d.kind})`);
+
+        node.append('text')
+            .text(d => d.isTag ? '#' + d.title : shorten(d.title))
+            .attr('text-anchor', 'middle')
+            .attr('y', d => d.r + (d.isTag ? 11 : 14));
+
+        node.append('title').text(d => d.isTag ? `Tag: ${d.title} (${d.degree} pages)` : d.title);
+
+        node.on('click', (event, d) => {
+            window.location.href = d.url;
+        });
+
+        // Hovering (or focusing) a node lights up its links and dims the rest
+        function focusOn(d) {
+            const near = neighbours.get(d.id);
+            node.classed('is-dim', n => n.id !== d.id && !near.has(n.id))
+                .classed('is-active', n => n.id === d.id);
+            link.classed('is-dim', l => l.source.id !== d.id && l.target.id !== d.id)
+                .classed('is-active', l => l.source.id === d.id || l.target.id === d.id);
+        }
+        function clearFocus() {
+            node.classed('is-dim', false).classed('is-active', false);
+            link.classed('is-dim', false).classed('is-active', false);
+        }
+        node.on('mouseenter', (event, d) => focusOn(d))
+            .on('mouseleave', clearFocus)
+            .on('focus', (event, d) => focusOn(d))
+            .on('blur', clearFocus);
+
+        function render() {
+            link.attr('d', d => {
+                const sx = d.source.x + d.source.ox, sy = d.source.y + d.source.oy;
+                const tx = d.target.x + d.target.ox, ty = d.target.y + d.target.oy;
+                // Bow each link slightly so crossing lines stay readable
+                const cx = (sx + tx) / 2 - (ty - sy) * 0.14;
+                const cy = (sy + ty) / 2 + (tx - sx) * 0.14;
+                return `M${sx},${sy}Q${cx},${cy} ${tx},${ty}`;
+            });
+            linkGradient
+                .attr('x1', d => d.source.x + d.source.ox).attr('y1', d => d.source.y + d.source.oy)
+                .attr('x2', d => d.target.x + d.target.ox).attr('y2', d => d.target.y + d.target.oy);
+            node.attr('transform', d => `translate(${d.x + d.ox},${d.y + d.oy})`);
+        }
+        simulation.on('tick', render);
+        render();
+        fitToView(nodes);
+
+        drift = d3.timer(elapsed => {
+            if (calm.matches || !onScreen) return;
+            const t = elapsed / 1000;
+            nodes.forEach(d => {
+                d.ox = d.amp * Math.sin(t * d.wx + d.px);
+                d.oy = d.amp * Math.cos(t * d.wy + d.py);
+            });
+            render();
+        });
+
+        function dragstarted(event, d) {
+            if (!event.active) simulation.alphaTarget(0.3).restart();
+            d.fx = d.x;
+            d.fy = d.y;
+        }
+
+        function dragged(event, d) {
+            d.fx = event.x;
+            d.fy = event.y;
+        }
+
+        function dragended(event, d) {
+            if (!event.active) simulation.alphaTarget(0);
+            d.fx = null;
+            d.fy = null;
+        }
+    }
+
     fetch('/assets/js/graph-data.json')
         .then(response => response.json())
         .then(data => {
@@ -38,96 +316,27 @@
                 return;
             }
 
-            // Create force simulation
-            const simulation = d3.forceSimulation(data.nodes)
-                .force('link', d3.forceLink(data.links)
-                    .id(d => d.id)
-                    .distance(70))
-                .force('charge', d3.forceManyBody().strength(-120))
-                .force('center', d3.forceCenter(width / 2, height / 2))
-                .force('collision', d3.forceCollide().radius(30));
+            let showTags = false;
+            try { showTags = localStorage.getItem('graph-show-tags') === '1'; } catch (e) {}
 
-            // Draw links
-            const link = g.append('g')
-                .attr('class', 'links')
-                .selectAll('line')
-                .data(data.links)
-                .join('line')
-                .attr('class', 'graph-link');
-
-            // Draw nodes
-            const node = g.append('g')
-                .attr('class', 'nodes')
-                .selectAll('g')
-                .data(data.nodes)
-                .join('g')
-                .attr('class', 'graph-node')
-                .call(d3.drag()
-                    .on('start', dragstarted)
-                    .on('drag', dragged)
-                    .on('end', dragended));
-
-            // Add circles to nodes
-            node.append('circle')
-                .attr('r', d => d.type === 'note' ? 12 : 10)
-                .attr('fill', d => d.type === 'note' ? 'var(--brand)' : 'var(--title)');
-
-            // Add labels
-            node.append('text')
-                .text(d => d.title.length > 20 ? d.title.substring(0, 20) + '...' : d.title)
-                .attr('x', 12)
-                .attr('y', 4)
-                .style('font-size', '11px')
-                .style('fill', 'var(--text)');
-
-            // Add click to navigate
-            node.on('click', (event, d) => {
-                window.location.href = d.url;
-            });
-
-            // Add hover effects
-            node.on('mouseenter', function(event, d) {
-                d3.select(this).select('circle')
-                    .transition()
-                    .duration(200)
-                    .attr('r', d.type === 'note' ? 16 : 14);
-            });
-
-            node.on('mouseleave', function(event, d) {
-                d3.select(this).select('circle')
-                    .transition()
-                    .duration(200)
-                    .attr('r', d.type === 'note' ? 12 : 10);
-            });
-
-            // Update positions on tick
-            simulation.on('tick', () => {
-                link
-                    .attr('x1', d => d.source.x)
-                    .attr('y1', d => d.source.y)
-                    .attr('x2', d => d.target.x)
-                    .attr('y2', d => d.target.y);
-
-                node.attr('transform', d => `translate(${d.x},${d.y})`);
-            });
-
-            // Drag functions
-            function dragstarted(event, d) {
-                if (!event.active) simulation.alphaTarget(0.3).restart();
-                d.fx = d.x;
-                d.fy = d.y;
+            function apply() {
+                if (toggle) {
+                    toggle.setAttribute('aria-pressed', showTags ? 'true' : 'false');
+                    toggle.textContent = showTags ? 'Hide tags' : 'Show tags';
+                }
+                if (tagKey) tagKey.hidden = !showTags;
+                draw(data, showTags);
             }
 
-            function dragged(event, d) {
-                d.fx = event.x;
-                d.fy = event.y;
+            if (toggle) {
+                toggle.hidden = false;
+                toggle.addEventListener('click', () => {
+                    showTags = !showTags;
+                    try { localStorage.setItem('graph-show-tags', showTags ? '1' : '0'); } catch (e) {}
+                    apply();
+                });
             }
-
-            function dragended(event, d) {
-                if (!event.active) simulation.alphaTarget(0);
-                d.fx = null;
-                d.fy = null;
-            }
+            apply();
         })
         .catch(error => {
             console.error('Error loading graph data:', error);
@@ -137,37 +346,250 @@
 </script>
 
 <style>
+/* Keep "#" followed by a letter out of this block (no hex colours, no id selectors):
+   the site's hashtag-to-tag script rewrites them and silently breaks the rule. */
 .graph-wrapper {
     margin: var(--space-xl) 0;
+    /* One colour per kind of page, from the same family as the site's teal */
+    --graph-note: rgb(36, 131, 123);
+    --graph-writing: rgb(188, 82, 21);
+    --graph-research: rgb(94, 64, 157);
+}
+
+[data-theme="dark"] .graph-wrapper {
+    --graph-note: rgb(58, 201, 176);
+    --graph-writing: rgb(232, 133, 63);
+    --graph-research: rgb(160, 143, 224);
 }
 
 .graph-wrapper h3 {
     margin-bottom: var(--space-md);
 }
 
-#knowledge-graph {
+.graph-container {
     border: 1px solid var(--border);
     border-radius: 0.5rem;
-    background: var(--bg2);
+    background:
+        radial-gradient(ellipse 60% 55% at 50% 50%,
+            color-mix(in srgb, var(--graph-note) 9%, transparent), transparent 100%),
+        var(--bg2);
     overflow: hidden;
 }
 
-#knowledge-graph svg {
+.graph-container svg {
     display: block;
+    cursor: grab;
 }
 
 .graph-link {
-    stroke: var(--text);
-    stroke-opacity: 0.8;
-    stroke-width: 2.5px;
+    fill: none;
+    stroke-width: 1.4px;
+    stroke-linecap: round;
+    opacity: 0.55;
+    transition: opacity 0.2s;
+}
+
+.graph-link.is-active {
+    opacity: 1;
+    stroke-width: 2.2px;
+}
+
+.graph-link.is-dim {
+    opacity: 0.08;
 }
 
 .graph-node {
     cursor: pointer;
+    transition: opacity 0.2s;
+    outline: none;
+}
+
+.graph-glow {
+    animation: graph-breathe 5s ease-in-out infinite;
+}
+
+.graph-node:nth-child(3n) .graph-glow { animation-delay: -1.7s; }
+.graph-node:nth-child(3n + 1) .graph-glow { animation-delay: -3.4s; }
+
+@keyframes graph-breathe {
+    0%, 100% { opacity: 0.65; }
+    50% { opacity: 1; }
+}
+
+.graph-orb {
+    stroke: var(--bg2);
+    stroke-width: 1.5px;
 }
 
 .graph-node text {
+    font-family: var(--font);
+    font-size: 11.5px;
+    fill: var(--title);
+    /* A halo in the panel colour keeps labels readable over links */
+    paint-order: stroke;
+    stroke: var(--bg2);
+    stroke-width: 3.5px;
+    stroke-linejoin: round;
     pointer-events: none;
     user-select: none;
+}
+
+/* Pages with no links yet: small, quiet, labelled only on hover */
+.graph-node-loose {
+    opacity: 0.5;
+}
+
+.graph-node-loose .graph-orb {
+    stroke-width: 0;
+}
+
+.graph-node-loose text {
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.graph-node-loose:hover,
+.graph-node-loose.is-active {
+    opacity: 1;
+}
+
+.graph-node-loose:hover text,
+.graph-node-loose.is-active text {
+    opacity: 1;
+}
+
+.graph-node.is-dim {
+    opacity: 0.14;
+}
+
+.graph-node.is-active text {
+    font-weight: var(--weight-bold);
+}
+
+.graph-node:focus-visible .graph-orb {
+    stroke: var(--title);
+    stroke-width: 2.5px;
+}
+
+.graph-frame {
+    position: relative;
+}
+
+/* Legend and button sit on top of the panel, along its top edge */
+.graph-legend {
+    position: absolute;
+    top: 0.6rem;
+    left: 0.8rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem 1rem;
+    margin: 0;
+    max-width: calc(100% - 8.5rem);
+    font-size: var(--scale-xs);
+    color: var(--text);
+    pointer-events: none; /* drags and scrolls pass through to the graph */
+}
+
+.graph-key::before {
+    content: "";
+    display: inline-block;
+    width: 0.6rem;
+    height: 0.6rem;
+    margin-right: 0.4rem;
+    border-radius: 50%;
+}
+
+.graph-key-note::before { background: var(--graph-note); }
+.graph-key-writing::before { background: var(--graph-writing); }
+.graph-key-research::before { background: var(--graph-research); }
+
+.graph-key-tag::before {
+    background: transparent;
+    border: 1.5px solid var(--text);
+}
+
+.graph-key[hidden],
+.graph-toggle[hidden] {
+    display: none;
+}
+
+.graph-toggle {
+    font: inherit;
+    color: var(--title);
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 0.1rem 0.7rem;
+    cursor: pointer;
+    position: absolute;
+    top: 0.5rem;
+    right: 0.7rem;
+    font-size: var(--scale-xs);
+}
+
+.graph-toggle:hover,
+.graph-toggle[aria-pressed="true"] {
+    border-color: var(--graph-note);
+    color: var(--graph-note);
+}
+
+.graph-toggle:focus-visible {
+    outline: 2px solid var(--graph-note);
+    outline-offset: 2px;
+}
+
+/* Pages joined only through tags keep their title for hover, so tag view stays legible */
+.graph-node-quiet text {
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.graph-node-quiet:hover text,
+.graph-node-quiet.is-active text,
+.graph-node.is-active ~ .graph-node-quiet:not(.is-dim) text {
+    opacity: 1;
+}
+
+/* Tags: small hollow rings joined to their pages by faint lines */
+.graph-node-tag .graph-orb {
+    fill: var(--bg2);
+    stroke: var(--text);
+    stroke-width: 1.3px;
+}
+
+.graph-node-tag text {
+    font-size: 10px;
+    fill: var(--text);
+}
+
+.graph-link-tag {
+    stroke: var(--text);
+    stroke-width: 0.8px;
+    opacity: 0.22;
+}
+
+.graph-link-tag.is-active {
+    stroke-width: 1.4px;
+    opacity: 0.9;
+}
+
+.graph-hint {
+    margin-top: var(--space-xs);
+    text-align: center;
+    font-size: var(--scale-xs);
+    color: var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .graph-glow {
+        animation: none;
+    }
+
+    .graph-link,
+    .graph-node,
+    .graph-node-loose text {
+        transition: none;
+    }
 }
 </style>
