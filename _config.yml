@@ -135,7 +135,6 @@ exclude:
   - Gruntfile.js
   - package.json
   - README.md
-  - CLAUDE.md
   - AGENTS.md
   - test
 
