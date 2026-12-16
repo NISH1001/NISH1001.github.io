@@ -2,7 +2,7 @@ name: Deploy Jekyll site to Pages
 
 on:
   push:
-    branches: ["theme/digital-garden"]
+    branches: ["main"]
   workflow_dispatch:
 
 permissions:
