@@ -10,7 +10,7 @@ completed_on: "June 21st, 2025"
 
 ## My Thoughts
 
-I had wanted to read this for so long, attributing it to Sheldon Solomon's inspiration from Ernest Becker, who set the seed for the [Terror Management Theory](https://en.wikipedia.org/wiki/Terror_management_theory) (TMT). When I started reading, I knew exactly which direction the book was leading me mentally. Overwhelming at times, I'd say. I need to read the next book, [The Worm at the Core](/notes/worm-at-the-core). And at times, it was very underwhelming. Death has always allocated some space in my mental corner, and definitely I also believe that whatever as a society, most of the time we exist to not think about this core "death anxiety" at a given time. Probably, that's where things revolve around. Life, and hence nature, is terrifying.
+I had wanted to read this for so long, attributing it to Sheldon Solomon's inspiration from Ernest Becker, who set the seed for the [Terror Management Theory](https://en.wikipedia.org/wiki/Terror_management_theory) (TMT). When I started reading, I knew exactly which direction the book was leading me mentally. Overwhelming at times, I'd say. I need to read the next book, [The Worm at the Core](/notes/worm-core). And at times, it was very underwhelming. Death has always allocated some space in my mental corner, and definitely I also believe that whatever as a society, most of the time we exist to not think about this core "death anxiety" at a given time. Probably, that's where things revolve around. Life, and hence nature, is terrifying.
 
 Was underwhelming for some reason. Probably need to read more on the Terror Management Theory.
 

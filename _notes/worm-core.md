@@ -1,7 +1,9 @@
 ---
 title: "The Worm at the Core"
 description: "Thoughts and notes on The Worm at the Core by Sheldon Solomon, Jeff Greenberg and Tom Pyszczynski: terror management theory and how the fear of death shapes culture, self-esteem and everyday behavior."
-permalink: /notes/worm-at-the-core
+permalink: /notes/worm-core
+redirect_from:
+  - /notes/worm-at-the-core
 tags: [book, psychology, death, terror-management-theory]
 author: "Sheldon Solomon, Jeff Greenberg, Tom Pyszczynski"
 started_on: "December 17th, 2026"
