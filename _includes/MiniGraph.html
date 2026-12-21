@@ -1,10 +1,15 @@
 {%- comment -%}
-  Per-page graph: this page plus every page it links to or is linked from.
-  Stays hidden (and never loads D3) unless the page has at least two connections.
+  Per-page graph: this page, every page it links to or is linked from, and this page's tags
+  that at least one other page shares (the same rule as the home graph). The "Hide tags" button
+  turns the tags off; the choice is remembered.
+  Stays hidden (and never loads D3) unless that adds up to at least two connections.
 {%- endcomment -%}
 <div class="links-section mini-graph" id="mini-graph" data-page="{{ page.url }}" hidden>
     <h6>Connected pages</h6>
-    <div class="graph-container"></div>
+    <div class="graph-frame">
+        <div class="graph-container"></div>
+        <button type="button" class="graph-toggle" aria-pressed="true" hidden>Hide tags</button>
+    </div>
 </div>
 
 <script>
@@ -13,7 +18,17 @@
     if (!section) return;
     const here = section.dataset.page;
     const container = section.querySelector('.graph-container');
+    const toggle = section.querySelector('.graph-toggle');
+    let simulation = null;
+    let drift = null;
+    let onScreen = true;
     const KINDS = ['note', 'writing', 'research'];
+    // Tags that only repeat what the colours already say
+    const SKIP_TAGS = new Set(['writing', 'research', 'notes']);
+
+    function slug(tag) {
+        return tag.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    }
 
     function kindOf(d) {
         if (d.url.startsWith('/notes')) return 'note';
@@ -45,28 +60,77 @@
                 if (l.source === here) near.add(l.target);
                 if (l.target === here) near.add(l.source);
             });
-            if (near.size < 2) return null;
+            // This page's tags, when at least one other page has them too
+            const self = data.nodes.find(n => n.id === here);
+            const tags = ((self && self.tags) || []).filter(t => !SKIP_TAGS.has(t)).map(t => ({
+                tag: t,
+                pages: data.nodes.filter(n => (n.tags || []).includes(t)).map(n => n.id)
+            })).filter(t => t.pages.length >= 2);
+            if (near.size + tags.length < 2) return null;
             const keep = new Set(near).add(here);
-            const nodes = data.nodes.filter(n => keep.has(n.id)).map(n => ({ ...n, kind: kindOf(n) }));
-            // One line per pair of pages, remembering which way(s) the link points
-            const pairs = new Map();
-            data.links.forEach(l => {
-                if (!keep.has(l.source) || !keep.has(l.target)) return;
-                const key = [l.source, l.target].sort().join('|');
-                const pair = pairs.get(key);
-                if (!pair) {
-                    pairs.set(key, { source: l.source, target: l.target, toTarget: true, toSource: false });
-                } else if (pair.source === l.target) {
-                    pair.toSource = true;
+
+            // Fresh copies each time, so redrawing never inherits positions or resolved links
+            function build(showTags) {
+                const nodes = data.nodes.filter(n => keep.has(n.id)).map(n => ({ ...n, kind: kindOf(n) }));
+                // One line per pair of pages, remembering which way(s) the link points
+                const pairs = new Map();
+                data.links.forEach(l => {
+                    if (!keep.has(l.source) || !keep.has(l.target)) return;
+                    const key = [l.source, l.target].sort().join('|');
+                    const pair = pairs.get(key);
+                    if (!pair) {
+                        pairs.set(key, { source: l.source, target: l.target, toTarget: true, toSource: false });
+                    } else if (pair.source === l.target) {
+                        pair.toSource = true;
+                    }
+                });
+                const links = Array.from(pairs.values());
+                // A tag joins this page and any neighbour shown here that carries it too
+                if (showTags) tags.forEach(t => {
+                    const id = 'tag:' + t.tag;
+                    nodes.push({
+                        id: id, title: t.tag, url: '/tags#' + slug(t.tag), kind: 'tag', isTag: true,
+                        count: t.pages.length
+                    });
+                    t.pages.filter(page => keep.has(page))
+                        .forEach(page => links.push({ source: page, target: id, isTag: true }));
+                });
+                return { nodes, links };
+            }
+
+            // Tags are on unless they were turned off on an earlier visit
+            let showTags = true;
+            try { showTags = localStorage.getItem('mini-graph-show-tags') !== '0'; } catch (e) {}
+            function show() {
+                toggle.setAttribute('aria-pressed', showTags ? 'true' : 'false');
+                toggle.textContent = showTags ? 'Hide tags' : 'Show tags';
+                const built = build(showTags);
+                draw(built.nodes, built.links);
+            }
+            return loadD3().then(() => {
+                if ('IntersectionObserver' in window) {
+                    new IntersectionObserver(entries => {
+                        onScreen = entries[0].isIntersecting;
+                    }).observe(container);
                 }
+                if (tags.length) {
+                    toggle.hidden = false;
+                    toggle.addEventListener('click', () => {
+                        showTags = !showTags;
+                        try { localStorage.setItem('mini-graph-show-tags', showTags ? '1' : '0'); } catch (e) {}
+                        show();
+                    });
+                }
+                show();
             });
-            const links = Array.from(pairs.values());
-            return loadD3().then(() => draw(nodes, links));
         })
         .catch(error => console.error('Error loading graph data:', error));
 
     function draw(nodes, links) {
         section.hidden = false;
+        if (simulation) simulation.stop();
+        if (drift) drift.stop();
+        container.innerHTML = '';
         const width = container.clientWidth || 600;
         const height = 280;
 
@@ -103,7 +167,7 @@
 
         nodes.forEach(d => {
             d.current = d.id === here;
-            d.r = d.current ? 12 : 8;
+            d.r = d.isTag ? 4.5 : d.current ? 12 : 8;
             // Each node drifts slowly on its own rhythm
             d.px = Math.random() * 2 * Math.PI;
             d.py = Math.random() * 2 * Math.PI;
@@ -113,17 +177,21 @@
             d.oy = 0;
         });
 
-        const simulation = d3.forceSimulation(nodes)
-            .force('link', d3.forceLink(links).id(d => d.id).distance(130))
-            .force('charge', d3.forceManyBody().strength(-900))
+        simulation = d3.forceSimulation(nodes)
+            .force('link', d3.forceLink(links).id(d => d.id)
+                .distance(l => l.isTag ? 95 : 130)
+                .strength(l => l.isTag ? 0.25 : 0.7))
+            .force('charge', d3.forceManyBody().strength(d => d.isTag ? -600 : -900))
             .force('x', d3.forceX(width / 2).strength(0.02))
             .force('y', d3.forceY(height / 2).strength(0.22))
-            .force('collision', d3.forceCollide().radius(d => d.r + 34));
+            .force('collision', d3.forceCollide().radius(d => d.isTag ? d.r + 44 : d.r + 34));
         simulation.stop();
         simulation.tick(300);
 
+        const pageLinks = links.filter(l => !l.isTag);
+        pageLinks.forEach((l, i) => { l.gradient = `url(#mini-link-${i})`; });
         const linkGradient = defs.selectAll('linearGradient')
-            .data(links)
+            .data(pageLinks)
             .join('linearGradient')
             .attr('id', (d, i) => `mini-link-${i}`)
             .attr('gradientUnits', 'userSpaceOnUse');
@@ -135,8 +203,8 @@
         const link = g.append('g').selectAll('path')
             .data(links)
             .join('path')
-            .attr('class', 'graph-link')
-            .attr('stroke', (d, i) => `url(#mini-link-${i})`);
+            .attr('class', d => d.isTag ? 'graph-link graph-link-tag' : 'graph-link')
+            .attr('stroke', d => d.isTag ? null : d.gradient);
 
         // Arrowheads show which page links to which (both ends when the link is mutual)
         const heads = [];
@@ -169,26 +237,26 @@
         node.filter(d => !d.current)
             .attr('tabindex', 0)
             .attr('role', 'link')
-            .attr('aria-label', d => d.title)
+            .attr('aria-label', d => d.isTag ? `Tag: ${d.title}` : d.title)
             .on('click', (event, d) => { window.location.href = d.url; })
             .on('keydown', (event, d) => {
                 if (event.key === 'Enter') window.location.href = d.url;
             });
         node.filter(d => d.current).style('cursor', 'default');
 
-        node.append('circle')
+        node.filter(d => !d.isTag).append('circle')
             .attr('class', 'graph-glow')
             .attr('r', d => d.r * 2.6)
             .attr('fill', d => `url(#mini-glow-${d.kind})`);
         node.append('circle')
             .attr('class', 'graph-orb')
             .attr('r', d => d.r)
-            .attr('fill', d => `url(#mini-orb-${d.kind})`);
+            .attr('fill', d => d.isTag ? null : `url(#mini-orb-${d.kind})`);
         node.append('text')
-            .text(d => shorten(d.title))
+            .text(d => d.isTag ? '#' + d.title : shorten(d.title))
             .attr('text-anchor', 'middle')
-            .attr('y', d => d.r + 14);
-        node.append('title').text(d => d.title);
+            .attr('y', d => d.r + (d.isTag ? 11 : 14));
+        node.append('title').text(d => d.isTag ? `Tag: ${d.title} (${d.count} pages)` : d.title);
 
         function focusOn(d) {
             const mine = l => l.source.id === d.id || l.target.id === d.id;
@@ -253,13 +321,7 @@
 
         // Gentle drift, off for reduced motion and paused off-screen
         const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
-        let onScreen = true;
-        if ('IntersectionObserver' in window) {
-            new IntersectionObserver(entries => {
-                onScreen = entries[0].isIntersecting;
-            }).observe(container);
-        }
-        d3.timer(elapsed => {
+        drift = d3.timer(elapsed => {
             if (calm.matches || !onScreen) return;
             const t = elapsed / 1000;
             nodes.forEach(d => {

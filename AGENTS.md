@@ -91,15 +91,33 @@ work on the copy, and give shell commands a short timeout so a stalled read does
 ### "Put the snips on the Logseq book page"
 
 Add them under a `- Highlights` block (use the block name the page already has, if any), one
-tab-indented bullet per snip, oldest first. Cleanup rules, which are deliberately minimal:
+tab-indented bullet per snip, oldest first.
 
-- Fix only cut-offs, discontinuities and grammar. Do not rephrase.
-- Leading `...` when a snip starts mid-sentence, trailing `...` when it is cut off.
-- Any word that was not in the audio goes in `[square brackets]`. Complete a truncated sentence
-  only when confident of the book's wording, and bracket the completion.
-- Silently fix clear mis-hearings of names and terms. Leave uncertain words as heard.
-- Drop Whisper's repeated phrases and garbled tails.
-- In the reply, list the completions and corrections that were uncertain.
+Snips are recorded on the go (often during a commute), so expect capture artifacts: a snip that
+starts or stops mid-sentence or mid-word, Whisper mis-hearings, and garbled starts and tails. The
+aim is the sentence as it appears in the book, not a rewrite. Cleanup rules:
+
+- Fix only cut-offs, discontinuities, mis-hearings and grammar. Do not rephrase.
+- **Truncation.** Leading `...` when a snip starts mid-sentence, trailing `...` when it is cut off.
+  Try to complete a word or sentence cut off midway with the book's own wording, and put every
+  word that was not in the audio in `[square brackets]`, including half-words (`Alber[t Camus]`,
+  `[self-]esteem`). When the book's wording cannot be recalled or found, leave the `...` rather
+  than guess.
+- **Mis-hearings.** Silently fix clear mis-hearings of names, terms and homophones (`warm` to
+  `worm`, `Tilick` to `Tillich`, `raised` to `razed`), and well-known quotations (a poem, a
+  definition) to their real wording. Leave uncertain words as heard.
+- **Garbled starts and tails.** Drop Whisper's repeated phrases, nonsense fragments and
+  hallucinated endings; end the snip with `...` at the last sound words.
+- **Overlapping snips.** Consecutive snips often repeat a few words. Keep one bullet per snip and
+  do not merge them.
+- **Narration artifacts.** Drop the audiobook outro ("This concludes ...") and a section heading
+  that is only a cut-off fragment at the end of a snip. Keep a heading that leads into the text
+  that follows.
+- **Punctuation.** Restore quotation marks, question marks and the commas of a list where the
+  transcript lost them.
+- There is usually no copy of the book text to check against, and web search rarely finds exact
+  passages. In the reply, list the completions and corrections that were uncertain, with what was
+  heard, so they can be checked against the book.
 
 ### "Add the book notes to the site"
 
@@ -152,8 +170,9 @@ links, check each URL responds, and copy the text to the clipboard with `pbcopy`
   a `[[Title]]` that exactly matches a published title.
 - **Backlinks** list every page connected in either direction. A connection is a link to the
   page's URL (markdown or HTML, with or without a trailing slash) or a `[Title]` mention.
-- **Mini graph** shows the page and its direct neighbours with arrowheads for direction, and stays
-  hidden when the page has fewer than two connections.
+- **Mini graph** shows the page and its direct neighbours with arrowheads for direction, plus the
+  page's tags that at least one other page shares ("Hide tags" turns them off). It stays hidden
+  when neighbours and shared tags together number fewer than two.
 - **Tags** have no pages of their own; `/tags/` has one section per tag. In the home graph, a tag
   appears only when two or more pages share it.
 
