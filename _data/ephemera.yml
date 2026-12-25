@@ -19,6 +19,13 @@
     - { kind: live,   url: https://nishparadox.com/mastishka/ }
     - { kind: source, url: https://github.com/NISH1001/mastishka }
 
+- name: uah-3d-explore
+  tagline: an unofficial 3D walk around the UAH campus in your browser — on foot, by bicycle or on a skateboard
+  thumb: /assets/img/ephemera/uah-3d-explore.jpg
+  links:
+    - { kind: live,   url: /uah-3d-explore/ }
+    - { kind: source, url: https://github.com/NISH1001/uah-3d-explore }
+
 - name: vishrama
   tagline: a mindful, context-aware break reminder for macOS — it waits while you are in a meeting
   thumb: https://raw.githubusercontent.com/NISH1001/vishrama/main/docs/screenshots/overlay.png
